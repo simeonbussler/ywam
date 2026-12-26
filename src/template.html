@@ -68,7 +68,102 @@ const D = /*DATA*/null;
 const KEY = "ywam-dts-v1";
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- Speichern: lokal immer, im Claude-Konto wenn verfügbar ----------
+   M[seite][feld] = [zeit, wert]. Pro Feld gewinnt die neuere Änderung; wert null = gelöscht. */
+let M = {};
+try { M = JSON.parse(localStorage.getItem(KEY + "-meta")) || {}; } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); localStorage.setItem(KEY + "-meta", JSON.stringify(M)); } catch (e) {} };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function flatten(s) {
+  const f = {};
+  if (s.note) f.note = s.note;
+  if (s.self) f.self = true;
+  if (s.score !== null && s.score !== undefined) f.score = s.score;
+  for (const g of ["read", "pick", "open"]) for (const [k, v] of Object.entries(s[g] || {})) if (v !== false && v !== "") f[g + "_" + k] = v;
+  (s.hl || []).forEach(h => f["hl_" + h.id] = h);
+  return f;
+}
+function unflatten(f) {
+  const s = {read: {}, pick: {}, open: {}, self: false, score: null, note: "", hl: []};
+  Object.keys(f).sort().forEach(key => {
+    const v = f[key][1], cut = key.indexOf("_"); if (v === null) return;
+    if (cut < 0) s[key] = v;
+    else if (key.startsWith("hl_")) s.hl.push(JSON.parse(JSON.stringify(v)));
+    else s[key.slice(0, cut)][key.slice(cut + 1)] = v;
+  });
+  return s;
+}
+function stamp(time) {
+  for (const id of Object.keys(S)) {
+    const f = flatten(S[id]), m = M[id] || (M[id] = {});
+    for (const [k, v] of Object.entries(f)) if (!m[k] || !same(m[k][1], v)) m[k] = [time, JSON.parse(JSON.stringify(v))];
+    for (const k of Object.keys(m)) if (!(k in f) && m[k][1] !== null) m[k] = [time, null];
+  }
+}
+stamp(1); persist();   // Daten aus früheren Versionen übernehmen
+const save = () => { stamp(Date.now()); persist(); schedule(); };
+
+let coll = null, remote = {}, timer = 0, busy = false, stale = false, syncText = "Gespeichert nur in diesem Browser.";
+const showSync = t => { syncText = t || syncText; document.querySelectorAll(".sync").forEach(e => e.textContent = syncText); };
+const newer = (a, b) => !b || a[0] > b[0] || (a[0] === b[0] && JSON.stringify(a[1]).length > JSON.stringify(b[1]).length);
+const unsent = () => Object.keys(M).filter(id => Object.entries(M[id]).some(([k, e]) => newer(e, (remote[id] || {})[k])));
+function schedule(wait = 1200) {
+  if (!coll) return;
+  if (unsent().length) showSync("☁️ Speichert …");
+  clearTimeout(timer); timer = setTimeout(push, wait);
+}
+async function push() {
+  if (busy) return schedule();
+  busy = true;
+  try {
+    for (const id of unsent()) {
+      const f = JSON.parse(JSON.stringify(M[id]));
+      await coll.doc(id).set({f});
+      remote[id] = f;
+    }
+    busy = false;
+    if (unsent().length) schedule(); else showSync("☁️ In deinem Claude-Konto gespeichert.");
+  } catch (e) {
+    busy = false;
+    if (e && e.code === "unavailable") { schedule(8000); showSync("⚠️ Noch nicht im Konto gespeichert, neuer Versuch folgt."); }
+    else showSync("⚠️ Speichern im Konto nicht möglich. Deine Eingaben bleiben in diesem Browser.");
+  }
+}
+function receive(docs) {
+  let changed = false;
+  docs.forEach(d => {
+    const f = (d.data() || {}).f || {}; remote[d.id] = f;
+    const m = M[d.id] || (M[d.id] = {}); let mine = false;
+    for (const [k, e] of Object.entries(f)) if (newer(e, m[k])) { mine = mine || !m[k] || !same(m[k][1], e[1]); m[k] = [e[0], e[1]]; }
+    if (mine) { Object.assign(st(d.id), unflatten(m)); changed = true; }
+  });
+  if (changed) { persist(); stale = true; refresh(); }
+}
+function refresh() {
+  if (!stale || /TEXTAREA/.test(document.activeElement.tagName) || !getSelection().isCollapsed) return;  // nie beim Tippen oder Markieren
+  stale = false;
+  const open = [...app.querySelectorAll("details[open]")].map(d => d.dataset.k), y = scrollY, panel = side.classList.contains("open");
+  route();
+  open.forEach(k => { const d = app.querySelector(`details[data-k="${k}"]`); if (d) d.open = true; });
+  toggle(panel); scrollTo(0, y);
+}
+addEventListener("focusout", () => setTimeout(refresh, 200));
+async function connect() {
+  if (!window.claude || !window.claude.use) return;
+  showSync("Verbinde mit deinem Claude-Konto …");
+  const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+  const uid = db && user ? await user.id() : null;
+  if (!uid) return showSync("Gespeichert nur in diesem Browser.");
+  const ref = db.collection("data/users/" + uid);
+  ref.onSnapshot(snap => {
+    if (snap.metadata.fromCache) return;   // erst nach Antwort des Speichers schreiben
+    const first = !coll; coll = ref;
+    receive(snap.docs);
+    if (!first && unsent().length) schedule();   // z. B. von einem gleichzeitig speichernden Gerät überschrieben
+    if (first) { showSync("☁️ In deinem Claude-Konto gespeichert."); schedule(100); }
+  }, () => { coll = null; showSync("⚠️ Keine Verbindung zum Konto. Gespeichert in diesem Browser, lade die Seite neu."); });
+}
 const st = id => S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null});
 const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -136,7 +231,7 @@ function renderSide() {
     <div class="mut">${esc(label(h))}</div>
     <textarea data-note="${h.id}" placeholder="Notiz zu dieser Stelle" aria-label="Notiz zu dieser Stelle">${esc(h.note)}</textarea>
     <button type="button" class="ghost small" data-del="${h.id}">Markierung löschen</button></div>`).join("")}
-  <p class="mut">Gespeichert nur in diesem Browser.</p>`;
+  <p class="mut sync" role="status">${esc(syncText)}</p>`;
 }
 
 function setPage(id) {
@@ -193,6 +288,7 @@ function home() {
   app.innerHTML = `<h1>YWAM DTS Lernplattform</h1>
   <p>Zuerst die Bibel, dann Videos und Podcasts, dann der Selbsttest.</p>
   <div class="note">${link("https://www.bibleserver.com/SLT/Apostelgeschichte17", "Apostelgeschichte 17,11")}: Prüfe alles an der Schrift, auch jedes Video und die Kurzantworten hier. Die Bibeltexte sind wörtlich (Schlachter 1951). <span style="color:var(--jes)">Rot markiert</span> = Stelle mit Worten Jesu, sie stehen immer zuerst.</div>
+  <p class="mut sync" role="status">${esc(syncText)}</p>
   <h2>Lektionen</h2><div class="mut">${n} von ${D.topics.length} abgeschlossen</div><div class="bar"><i style="width:${n / D.topics.length * 100}%"></i></div>
   ${D.topics.map((t, i) => { const r = Object.values(st(t.id).read).filter(Boolean).length; return `<a class="card" href="#${t.id}"><b>${i + 1}. ${esc(t.title)}</b> ${done(t) ? "✅" : ""}<div class="mut">${r}/${t.questions.length} Fragen durchgearbeitet · Test: ${st(t.id).score === null ? "offen" : st(t.id).score + "/" + t.quiz.length}</div></a>`; }).join("")}
   <a class="card" href="#kern"><b>Die 5 Kernfragen der DTS</b><div class="mut">Abschlussreflexion</div></a>
@@ -276,6 +372,7 @@ function route() {
 }
 addEventListener("hashchange", route);
 route();
+connect().catch(() => showSync("Gespeichert nur in diesem Browser."));
 </script>
 </body>
 </html>
