@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YWAM DTS Lernplattform</title>
+<meta name="claude:search" content="Deutsche Lernplattform zu den Themen einer YWAM-Jüngerschaftsschule: Fragen mit Bibelstellen, verlinkten Videos und Podcasts und einem Selbsttest je Lektion. Acht Lektionen und fünf Kernfragen, Fortschritt bleibt im Browser.">
+<style>
+:root{--bg:#f7f4ee;--card:#fff;--ink:#22201c;--mut:#6d675d;--line:#e4ded2;--acc:#2f6f62;--soft:#e9f1ee;--jes:#a3302a;--ok:#1f7a3f;--no:#a3302a}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#201f1c;--ink:#ece8df;--mut:#a39d91;--line:#35322c;--acc:#6fc2ae;--soft:#1f2d29;--jes:#ff8a80;--ok:#6fd392;--no:#ff8a80}}
+:root[data-theme="light"]{--bg:#f7f4ee;--card:#fff;--ink:#22201c;--mut:#6d675d;--line:#e4ded2;--acc:#2f6f62;--soft:#e9f1ee;--jes:#a3302a;--ok:#1f7a3f;--no:#a3302a}
+:root[data-theme="dark"]{--bg:#161513;--card:#201f1c;--ink:#ece8df;--mut:#a39d91;--line:#35322c;--acc:#6fc2ae;--soft:#1f2d29;--jes:#ff8a80;--ok:#6fd392;--no:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.6rem;line-height:1.25;margin:.4em 0}h2{font-size:1.2rem;margin:1.6em 0 .5em}h3{font-size:1rem;margin:1.2em 0 .4em}
+a{color:var(--acc)}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.mut{color:var(--mut);font-size:.88rem}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+details.card summary{cursor:pointer;font-weight:600}
+.ans{background:var(--soft);border-radius:8px;padding:10px 12px;margin:10px 0}
+blockquote{margin:12px 0;padding:2px 0 2px 12px;border-left:3px solid var(--line);font-family:Georgia,serif}
+blockquote.j{border-color:var(--jes)}
+blockquote cite{display:block;font:600 .85rem system-ui,sans-serif;font-style:normal;color:var(--mut)}
+blockquote.j cite{color:var(--jes)}
+sup{color:var(--mut);margin-right:2px}
+.note{font-size:.88rem;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
+label.opt{display:block;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
+label.ok{border-color:var(--ok);color:var(--ok);font-weight:600}label.no{border-color:var(--no);color:var(--no)}
+textarea{width:100%;min-height:96px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;background:var(--acc);color:var(--bg);border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const D = /*DATA*/null;
+const KEY = "ywam-dts-v1";
+let S = {};
+try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const st = id => S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null});
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+const verse = p => `<blockquote class="${p.j ? "j" : ""}"><cite>${esc(p.ref)}${p.j ? " · mit Worten Jesu" : ""}</cite>${p.v.map(v => `<sup>${v[0]}</sup>${esc(v[1])}`).join(" ")}</blockquote>`;
+const video = v => `<div>▶ ${link("https://www.youtube.com/watch?v=" + v.id, esc(v.t))}<div class="mut">${esc(v.c)} · ${esc(v.l)} · ${esc(v.n)} Aufrufe</div></div>`;
+const done = t => { const s = st(t.id); return s.score !== null && s.score >= Math.ceil(t.quiz.length * .8) && s.self && t.open.every((_, i) => (s.open[i] || "").trim().length >= 40); };
+
+function home() {
+  const n = D.topics.filter(done).length;
+  app.innerHTML = `<h1>YWAM DTS Lernplattform</h1>
+  <p>Zuerst die Bibel, dann Videos und Podcasts, dann der Selbsttest.</p>
+  <div class="note">${link("https://www.bibleserver.com/SLT/Apostelgeschichte17", "Apostelgeschichte 17,11")}: Prüfe alles an der Schrift, auch jedes Video und die Kurzantworten hier. Die Bibeltexte sind wörtlich (Schlachter 1951). <span style="color:var(--jes)">Rot markiert</span> = Stelle mit Worten Jesu, sie stehen immer zuerst.</div>
+  <h2>Lektionen</h2><div class="mut">${n} von ${D.topics.length} abgeschlossen</div><div class="bar"><i style="width:${n / D.topics.length * 100}%"></i></div>
+  ${D.topics.map((t, i) => { const r = Object.values(st(t.id).read).filter(Boolean).length; return `<a class="card" href="#${t.id}"><b>${i + 1}. ${esc(t.title)}</b> ${done(t) ? "✅" : ""}<div class="mut">${r}/${t.questions.length} Fragen durchgearbeitet · Test: ${st(t.id).score === null ? "offen" : st(t.id).score + "/" + t.quiz.length}</div></a>`; }).join("")}
+  <a class="card" href="#kern"><b>Die 5 Kernfragen der DTS</b><div class="mut">Abschlussreflexion</div></a>
+  <a class="card" href="#quellen"><b>Quellen & Hinweise</b></a>`;
+}
+
+function lesson(t) {
+  const s = st(t.id), i = D.topics.indexOf(t);
+  app.innerHTML = `<p><a href="#">← Übersicht</a></p><h1>${i + 1}. ${esc(t.title)}</h1>
+  <div class="tabs"><a href="#${t.id}" data-go="quiz">Zum Selbsttest ↓</a></div>
+  ${t.questions.map((q, k) => `<details class="card" data-k="${k}"><summary>${esc(q.q)} ${s.read[k] ? "✓" : ""}</summary>
+    <h3>Was die Bibel sagt</h3>${q.p.map(verse).join("")}
+    <div class="ans"><b>Kurz zusammengefasst</b> <span class="mut">(keine Bibelworte)</span><br>${esc(q.a)}</div>
+    ${q.note ? `<p class="note">${esc(q.note)}</p>` : ""}
+    <h3>Zum Anschauen</h3>${q.vids.map(video).join("")}
+    <p><label><input type="checkbox" data-read="${k}" ${s.read[k] ? "checked" : ""}> Gelesen und durchdacht</label></p></details>`).join("")}
+  <h2>Podcasts zum Thema</h2>
+  ${t.pods.map(p => `<div class="card">🎧 <b>${esc(p.t)}</b><div class="mut">${esc(p.show)}${p.lang === "en" ? " · Englisch" : ""}</div>
+    ${p.url ? link(p.url, "Folge auf Spotify") : link(p.search, "Folge auf Spotify suchen") + (p.page ? " · " + link(p.page, "Folge direkt anhören") : "")}${p.showUrl ? " · " + link(p.showUrl, "Zur Sendung") : ""}</div>`).join("")}
+  <h2 id="quiz">Selbsttest</h2><p class="mut">Bestanden ab ${Math.ceil(t.quiz.length * .8)}/${t.quiz.length} richtigen Kreuzen, plus alle freien Antworten und dein ehrliches Häkchen.</p>
+  <form id="f">${t.quiz.map((q, k) => { const order = [0, 1, 2].map(x => (x + k + i) % 3); return `<fieldset class="card"><b>${k + 1}. ${esc(q.q)}</b>${order.map(o => `<label class="opt" data-q="${k}" data-o="${o}"><input type="radio" name="q${k}" value="${o}" ${s.pick[k] === o ? "checked" : ""}> ${esc(q.o[o])}</label>`).join("")}<div class="fb"></div></fieldset>`; }).join("")}
+  <button type="submit">Auswerten</button> <button type="button" class="ghost" id="reset">Kreuze zurücksetzen</button></form>
+  <p id="res" role="status"></p>
+  <h3>Selbst beantworten</h3><p class="mut">Diese Antworten bewertet niemand automatisch. Schreib ehrlich und besprich sie mit deinem Leiter oder Mentor.</p>
+  ${t.open.map((o, k) => `<div class="card"><label for="o${k}"><b>${esc(o)}</b></label><textarea id="o${k}" data-open="${k}">${esc(s.open[k] || "")}</textarea></div>`).join("")}
+  <p><label><input type="checkbox" id="self" ${s.self ? "checked" : ""}> Ich habe mich wirklich damit auseinandergesetzt und darüber gebetet.</label></p>
+  <div class="card" id="status" role="status"></div>
+  <p>${i + 1 < D.topics.length ? `<a href="#${D.topics[i + 1].id}">Nächste Lektion →</a>` : `<a href="#kern">Zu den 5 Kernfragen →</a>`}</p>`;
+
+  const status = () => document.getElementById("status").innerHTML = done(t) ? "✅ <b>Lektion abgeschlossen.</b>" : "Noch offen: Test bestehen, jede freie Antwort (mind. 40 Zeichen) ausfüllen und das Häkchen setzen.";
+  const grade = () => {
+    let right = 0;
+    t.quiz.forEach((q, k) => {
+      const fs = app.querySelectorAll("fieldset")[k];
+      fs.querySelectorAll(".opt").forEach(l => { const o = +l.dataset.o; l.classList.toggle("ok", s.pick[k] === o && o === 0); l.classList.toggle("no", s.pick[k] === o && o !== 0); });
+      const hit = s.pick[k] === 0; if (hit) right++;
+      fs.querySelector(".fb").innerHTML = hit ? "<b>Richtig.</b>" + verse(q.p) : "Noch nicht. Lies nach: <b>" + esc(q.p.ref) + "</b>";
+    });
+    s.score = right; save();
+    document.getElementById("res").textContent = `${right} von ${t.quiz.length} richtig. ` + (right >= Math.ceil(t.quiz.length * .8) ? "Test bestanden." : "Lies die genannten Stellen und versuch es noch einmal.");
+    status();
+  };
+  app.querySelectorAll("[data-read]").forEach(c => c.onchange = () => { s.read[c.dataset.read] = c.checked; save(); });
+  app.querySelectorAll("#f input").forEach(r => r.onchange = () => { s.pick[r.name.slice(1)] = +r.value; save(); });
+  app.querySelectorAll("[data-open]").forEach(a => a.oninput = () => { s.open[a.dataset.open] = a.value; save(); status(); });
+  document.getElementById("self").onchange = e => { s.self = e.target.checked; save(); status(); };
+  document.getElementById("f").onsubmit = e => { e.preventDefault(); grade(); };
+  document.getElementById("reset").onclick = () => { s.pick = {}; s.score = null; save(); lesson(t); document.getElementById("quiz").scrollIntoView(); };
+  app.querySelector("[data-go]").onclick = e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView(); };
+  status();
+}
+
+function kern() {
+  const s = st("kern");
+  app.innerHTML = `<p><a href="#">← Übersicht</a></p><h1>Die 5 Kernfragen der DTS</h1>
+  <p>Beantworte sie am Anfang und am Ende deiner DTS und vergleiche.</p>
+  ${D.core.map((c, k) => `<div class="card"><b>${esc(c.q)}</b>${verse(c.p)}<textarea aria-label="${esc(c.q)}" data-open="${k}">${esc(s.open[k] || "")}</textarea><a href="#${c.topic}">Zur passenden Lektion</a></div>`).join("")}
+  <button id="exp">Alle meine Antworten anzeigen</button><textarea id="out" hidden aria-label="Meine Antworten" style="min-height:300px;margin-top:10px"></textarea>`;
+  app.querySelectorAll("[data-open]").forEach(a => a.oninput = () => { s.open[a.dataset.open] = a.value; save(); });
+  document.getElementById("exp").onclick = () => {
+    const o = document.getElementById("out"); o.hidden = false;
+    o.value = D.topics.map(t => "== " + t.title + " ==\n" + t.open.map((q, k) => q + "\n" + (st(t.id).open[k] || "–")).join("\n\n")).join("\n\n") + "\n\n== Kernfragen ==\n" + D.core.map((c, k) => c.q + "\n" + (s.open[k] || "–")).join("\n\n");
+    o.select();
+  };
+}
+
+function quellen() {
+  const ch = {}; D.topics.forEach(t => t.questions.forEach(q => q.vids.forEach(v => ch[v.c] = (ch[v.c] || 0) + 1)));
+  app.innerHTML = `<p><a href="#">← Übersicht</a></p><h1>Quellen & Hinweise</h1>
+  <div class="card"><b>Bibel</b><br>Schlachter 1951, Genfer Bibelgesellschaft, bezogen über getbible.net (nur nicht-kommerzielle Weitergabe).</div>
+  <div class="card"><b>Was Bibel ist und was nicht</b><br>Nur die eingerückten Zitate sind Bibeltext. Kurzantworten, Testfragen und Hinweise sind Zusammenfassungen und können irren. Die Auswahl der Stellen ist nicht vollständig.</div>
+  <div class="card"><b>Videos und Podcasts</b><br>Links, Titel und Kanäle wurden am 26.12.2026 abgerufen, die Aufrufzahlen stammen von diesem Tag. Die Inhalte wurden <b>nicht vollständig angehört</b>. Die Sprecher kommen aus verschiedenen Traditionen (Johannes Hartl ist z. B. katholisch) und sind sich nicht in allem einig. Prüfe, was du hörst.</div>
+  <div class="card"><b>Kanäle</b><br>${Object.entries(ch).sort((a, b) => b[1] - a[1]).map(([c, n]) => esc(c) + " (" + n + ")").join(", ")}</div>`;
+}
+
+function route() {
+  const h = location.hash.slice(1), t = D.topics.find(x => x.id === h);
+  t ? lesson(t) : h === "kern" ? kern() : h === "quellen" ? quellen() : home();
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
