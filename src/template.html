@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>YWAM DTS Lernplattform</title>
 <meta name="claude:search" content="Deutsche Lernplattform zu den Themen einer YWAM-Jüngerschaftsschule: Fragen mit Bibelstellen, verlinkten Videos und Podcasts und einem Selbsttest je Lektion. Acht Lektionen und fünf Kernfragen, Fortschritt bleibt im Browser.">
 <style>
@@ -26,6 +27,7 @@ blockquote cite{display:block;font:600 .85rem system-ui,sans-serif;font-style:no
 blockquote.j cite{color:var(--jes)}
 sup{color:var(--mut);margin-right:2px}
 .note{font-size:.88rem;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
+input[type=email],input[type=password]{display:block;width:100%;margin:6px 0;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
 label.opt{display:block;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
 label.ok{border-color:var(--ok);color:var(--ok);font-weight:600}label.no{border-color:var(--no);color:var(--no)}
 textarea{width:100%;min-height:96px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
@@ -69,6 +71,7 @@ iframe.sp{display:block;width:100%;height:152px;border:0;border-radius:12px;marg
 <button type="button" data-c="b" style="background:#4696ff" aria-label="Blau markieren"></button></div>
 <script>
 const D = /*DATA*/null;
+const SB = /*CONFIG*/null;   // Supabase, nur für die eigenständige Website
 const KEY = "ywam-dts-v1";
 let S = {};
 try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
@@ -121,15 +124,17 @@ async function push() {
   if (busy) return schedule();
   busy = true;
   try {
+    if (coll.pull) await coll.pull();
     for (const id of unsent()) {
       const f = JSON.parse(JSON.stringify(M[id]));
       await coll.doc(id).set({f});
       remote[id] = f;
     }
     busy = false;
-    if (unsent().length) schedule(); else showSync("☁️ In deinem Claude-Konto gespeichert.");
+    if (unsent().length) schedule(); else showSync(WEBSYNC ? "☁️ In deinem Konto gespeichert." : "☁️ In deinem Claude-Konto gespeichert.");
   } catch (e) {
     busy = false;
+    if (!coll) return;
     if (e && e.code === "unavailable") { schedule(8000); showSync("⚠️ Noch nicht im Konto gespeichert, neuer Versuch folgt."); }
     else showSync("⚠️ Speichern im Konto nicht möglich. Deine Eingaben bleiben in diesem Browser.");
   }
@@ -153,7 +158,90 @@ function refresh() {
   toggle(panel); scrollTo(0, y);
 }
 addEventListener("focusout", () => setTimeout(refresh, 200));
+/* ---------- Website: Anmeldung und Speicher über Supabase ---------- */
+const WEBSYNC = !window.claude && SB && location.protocol.startsWith("http");
+let session = null, poll = null, authMsg = "";
+try { session = JSON.parse(localStorage.getItem(KEY + "-session")); } catch (e) {}
+const setSession = v => { session = v; try { v ? localStorage.setItem(KEY + "-session", JSON.stringify(v)) : localStorage.removeItem(KEY + "-session"); } catch (e) {} };
+async function sb(path, body, extra = {}) {
+  const headers = {apikey: SB.key, "Content-Type": "application/json", ...extra.headers};
+  if (extra.token) headers.Authorization = "Bearer " + extra.token;
+  let r;
+  try { r = await fetch(SB.url + path, {method: body ? "POST" : "GET", headers, body: body ? JSON.stringify(body) : undefined}); }
+  catch (e) { throw {code: "unavailable"}; }
+  const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch (e) {}
+  if (!r.ok) throw {code: r.status >= 500 || r.status === 429 || r.status === 401 ? "unavailable" : "rejected", status: r.status, info: json || {}};
+  return json;
+}
+const keep = d => setSession({access: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in - 60) * 1000, uid: d.user.id, email: d.user.email});
+let refreshing = null;
+async function token() {
+  if (!session) throw {code: "rejected"};
+  if (Date.now() < session.until) return session.access;
+  refreshing = refreshing || sb("/auth/v1/token?grant_type=refresh_token", {refresh_token: session.refresh}).then(keep)
+    .catch(e => { if (e.status === 400 || e.status === 401 || e.status === 403) { signOut("Bitte melde dich neu an."); } throw e; })
+    .finally(() => refreshing = null);
+  await refreshing;
+  return session.access;
+}
+function signOut(msg) { setSession(null); coll = null; clearInterval(poll); authMsg = msg || ""; showSync("Nicht angemeldet. Gespeichert nur in diesem Browser."); if (!location.hash) route(); }
+/* Fremde Einträge nie in ein anderes Konto mischen */
+function claim(uid) {
+  let owner = null; try { owner = localStorage.getItem(KEY + "-owner"); } catch (e) {}
+  if (owner && owner !== uid) { S = {}; M = {}; remote = {}; persist(); route(); }
+  try { localStorage.setItem(KEY + "-owner", uid); } catch (e) {}
+}
+function startWeb() {
+  claim(session.uid);
+  const pull = async () => {
+    const rows = await sb("/rest/v1/progress?select=page,f", null, {token: await token()});
+    receive(rows.map(r => ({id: r.page, data: () => ({f: r.f})})));
+  };
+  const store = {pull, doc: id => ({set: async d => sb("/rest/v1/progress?on_conflict=user_id,page", {page: id, f: d.f, updated_at: new Date().toISOString()}, {token: await token(), headers: {Prefer: "resolution=merge-duplicates,return=minimal"}})})};
+  const tick = async () => {
+    if (!session || document.hidden) return;
+    try { await pull(); if (!coll) { coll = store; showSync("☁️ In deinem Konto gespeichert."); } if (unsent().length) schedule(100); }
+    catch (e) { if (session) showSync("⚠️ Konto gerade nicht erreichbar. Gespeichert in diesem Browser."); }
+  };
+  showSync("Verbinde mit deinem Konto …"); clearInterval(poll); poll = setInterval(tick, 30000); tick();
+}
+document.addEventListener("visibilitychange", () => { if (WEBSYNC && session && !document.hidden) startWeb(); });
+function account() {
+  if (!WEBSYNC) return "";
+  if (session) return `<div class="card">Angemeldet als <b>${esc(session.email)}</b> <button type="button" class="ghost" data-auth="out">Abmelden</button></div>`;
+  return `<form class="card" id="auth"><b>Anmelden, damit deine Notizen auf allen Geräten sind</b>
+  <input type="email" id="mail" placeholder="E-Mail" aria-label="E-Mail" autocomplete="email" required>
+  <input type="password" id="pw" placeholder="Passwort (mind. 8 Zeichen)" aria-label="Passwort" autocomplete="current-password" minlength="8" required>
+  <button type="submit">Anmelden</button> <button type="button" class="ghost" data-auth="up">Neues Konto erstellen</button>
+  <p class="mut" id="authmsg" role="status">${esc(authMsg)}</p></form>`;
+}
+async function auth(create) {
+  const mail = document.getElementById("mail"), pw = document.getElementById("pw"), out = document.getElementById("authmsg");
+  if (!document.getElementById("auth").reportValidity()) return;
+  out.textContent = "Einen Moment …";
+  const body = {email: mail.value.trim(), password: pw.value};
+  try {
+    const d = await sb(create ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password", body);
+    if (d.access_token) { keep(d); authMsg = ""; startWeb(); route(); }
+    else out.textContent = "Fast fertig: Öffne die E-Mail von Supabase, klicke auf den Link, komm hierher zurück und tippe auf „Anmelden“.";
+  } catch (e) {
+    const code = (e.info && (e.info.error_code || e.info.code)) || "";
+    out.textContent = code === "email_not_confirmed" ? "Bitte zuerst den Link in der Bestätigungs-E-Mail anklicken."
+      : code === "invalid_credentials" ? "E-Mail oder Passwort stimmt nicht."
+      : code === "email_address_not_authorized" ? "An diese Adresse kann noch keine E-Mail gesendet werden. Nimm die Adresse deines Supabase-Kontos."
+      : String(code).includes("rate_limit") ? "Zu viele E-Mails in kurzer Zeit. Bitte in einer Stunde noch einmal."
+      : e.info && e.info.msg ? "Das hat nicht geklappt: " + e.info.msg : "Keine Verbindung. Bitte später noch einmal.";
+  }
+}
+document.addEventListener("submit", e => { if (e.target.id === "auth") { e.preventDefault(); auth(false); } });
+document.addEventListener("click", async e => {
+  const a = e.target.dataset.auth;
+  if (a === "up") auth(true);
+  if (a === "out") { try { await sb("/auth/v1/logout?scope=local", {}, {token: await token()}); } catch (x) {} signOut(); }
+});
+
 async function connect() {
+  if (WEBSYNC) return session ? startWeb() : showSync("Nicht angemeldet. Gespeichert nur in diesem Browser.");
   if (!window.claude || !window.claude.use) return;
   showSync("Verbinde mit deinem Claude-Konto …");
   const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
@@ -309,7 +397,7 @@ function home() {
   app.innerHTML = `<h1>YWAM DTS Lernplattform</h1>
   <p>Zuerst die Bibel, dann Videos und Podcasts, dann der Selbsttest.</p>
   <div class="note">${link("https://www.bibleserver.com/SLT/Apostelgeschichte17", "Apostelgeschichte 17,11")}: Prüfe alles an der Schrift, auch jedes Video und die Kurzantworten hier. Die Bibeltexte sind wörtlich (Schlachter 1951). <span style="color:var(--jes)">Rot markiert</span> = Stelle mit Worten Jesu, sie stehen immer zuerst.</div>
-  <p class="mut sync" role="status">${esc(syncText)}</p>
+  ${account()}<p class="mut sync" role="status">${esc(syncText)}</p>
   <h2>Lektionen</h2><div class="mut">${n} von ${D.topics.length} abgeschlossen</div><div class="bar"><i style="width:${n / D.topics.length * 100}%"></i></div>
   ${D.topics.map((t, i) => { const r = Object.values(st(t.id).read).filter(Boolean).length; return `<a class="card" href="#${t.id}"><b>${i + 1}. ${esc(t.title)}</b> ${done(t) ? "✅" : ""}<div class="mut">${r}/${t.questions.length} Fragen durchgearbeitet · Test: ${st(t.id).score === null ? "offen" : st(t.id).score + "/" + t.quiz.length}</div></a>`; }).join("")}
   <a class="card" href="#kern"><b>Die 5 Kernfragen der DTS</b><div class="mut">Abschlussreflexion</div></a>
@@ -382,7 +470,23 @@ function quellen() {
   <div class="card"><b>Bibel</b><br>Schlachter 1951, Genfer Bibelgesellschaft, bezogen über getbible.net (nur nicht-kommerzielle Weitergabe).</div>
   <div class="card"><b>Was Bibel ist und was nicht</b><br>Nur die eingerückten Zitate sind Bibeltext. Kurzantworten, Testfragen und Hinweise sind Zusammenfassungen und können irren. Die Auswahl der Stellen ist nicht vollständig.</div>
   <div class="card"><b>Videos und Podcasts</b><br>Links, Titel und Kanäle wurden am 26.12.2026 abgerufen, die Aufrufzahlen stammen von diesem Tag. Die Inhalte wurden <b>nicht vollständig angehört</b>. Die Sprecher kommen aus verschiedenen Traditionen (Johannes Hartl ist z. B. katholisch) und sind sich nicht in allem einig. Prüfe, was du hörst.</div>
+  <div class="card"><b>Einträge umziehen</b><br><span class="mut">„Kopieren“ auf der alten Seite, Text hier auf der neuen Seite einfügen und „Übernehmen“.</span>
+  <textarea id="move" aria-label="Einträge zum Umziehen"></textarea><button type="button" id="mexp">Kopieren</button> <button type="button" class="ghost" id="mimp">Übernehmen</button><p id="mmsg" role="status" class="mut"></p></div>
   <div class="card"><b>Kanäle</b><br>${Object.entries(ch).sort((a, b) => b[1] - a[1]).map(([c, n]) => esc(c) + " (" + n + ")").join(", ")}</div>`;
+  const box = document.getElementById("move"), msg = document.getElementById("mmsg");
+  document.getElementById("mexp").onclick = () => { box.value = JSON.stringify(M); box.select(); navigator.clipboard.writeText(box.value).then(() => msg.textContent = "Kopiert.", () => msg.textContent = "Bitte den markierten Text selbst kopieren."); };
+  document.getElementById("mimp").onclick = () => {
+    try {
+      const data = JSON.parse(box.value), ids = ["kern", ...D.topics.map(t => t.id)];
+      for (const [id, f] of Object.entries(data)) {
+        if (!ids.includes(id)) continue;
+        const m = M[id] || (M[id] = {});
+        for (const [k, e] of Object.entries(f)) if (/^(note|self|score|(read|pick|open)_\d+|hl_\w+)$/.test(k) && Array.isArray(e) && newer(e, m[k])) m[k] = e;
+        Object.assign(st(id), unflatten(m));
+      }
+      persist(); schedule(); msg.textContent = "Übernommen.";
+    } catch (x) { msg.textContent = "Das ist kein gültiger Text von „Kopieren“."; }
+  };
 }
 
 function route() {

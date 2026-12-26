@@ -81,7 +81,7 @@ for t in TOPICS:
 core = [dict(q=q, p=passage(r), topic=i) for q, r, i in CORE]
 
 data = json.dumps(dict(topics=topics, core=core), ensure_ascii=False).replace("</", "<\\/")
-page = (here/"template.html").read_text().replace("/*DATA*/null", data)
+page = (here/"template.html").read_text().replace("/*DATA*/null", data).replace("/*CONFIG*/null", (here/"config.json").read_text().strip())
 out = Path(sys.argv[1]); out.write_text(page)
 print(f"{sum(len(t['questions']) for t in topics)} Fragen, {len(used)} Videos geprüft, {sum(len(t['pods']) for t in topics)} Podcastfolgen, {len(page)//1024} KB")
 (here/"review.txt").write_text("\n".join(

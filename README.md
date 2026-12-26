@@ -1,6 +1,8 @@
 # YWAM DTS Lernplattform
 
-`index.html` im Browser öffnen. Kein Server, keine Installation. Fortschritt und Antworten bleiben im jeweiligen Browser. Nur die Claude-Artifact-Seite speichert zusätzlich im Claude-Konto und gleicht Geräte ab.
+`index.html` im Browser öffnen. Kein Server, keine Installation. Fortschritt und Antworten bleiben im jeweiligen Browser. Auf der Claude-Artifact-Seite wird zusätzlich im Claude-Konto gespeichert, auf der Website nach Anmeldung in Supabase (`supabase/schema.sql`, `src/config.json`). Videos und Podcasts spielen nur auf der Website direkt ab.
+
+Website: https://ywam-dts-lernen.netlify.app
 
 8 Lektionen, 53 Fragen: Bibelstellen (Schlachter 1951), Kurzzusammenfassung, Videos, Podcasts, Selbsttest. Textstellen lassen sich farbig markieren, Notizen stehen rechts (auf dem Handy über den Knopf „Notizen“).
 

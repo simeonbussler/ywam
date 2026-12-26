@@ -1,3 +1,5 @@
 src/schlachter.json
 src/review.txt
 __pycache__/
+dist/
+.netlify/
