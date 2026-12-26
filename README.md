@@ -2,7 +2,7 @@
 
 `index.html` im Browser öffnen. Kein Server, keine Installation. Fortschritt und Antworten bleiben im jeweiligen Browser.
 
-8 Lektionen, 53 Fragen: Bibelstellen (Schlachter 1951), Kurzzusammenfassung, Videos, Podcasts, Selbsttest.
+8 Lektionen, 53 Fragen: Bibelstellen (Schlachter 1951), Kurzzusammenfassung, Videos, Podcasts, Selbsttest. Textstellen lassen sich farbig markieren, Notizen stehen rechts (auf dem Handy über den Knopf „Notizen“).
 
 ## Ändern
 
