@@ -52,6 +52,10 @@ body.notes #side,body.notes #side.open{display:block;width:360px}
 body.notes main{margin-left:max(0px,calc((100% - 360px - 760px)/2));margin-right:360px}
 body.notes #fab{display:none}
 }
+ audio{display:block;width:100%;margin-top:8px}
+iframe.yt{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;margin:8px 0}
+iframe.sp{display:block;width:100%;height:152px;border:0;border-radius:12px;margin:8px 0}
+.media{margin-bottom:12px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 </head>
@@ -169,7 +173,24 @@ const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
 const verse = (p, h) => `<blockquote class="${p.j ? "j" : ""}"><cite>${esc(p.ref)}${p.j ? " · mit Worten Jesu" : ""}</cite>${p.v.map(v => `<sup>${v[0]}</sup><span${h ? ` data-h="${esc(h)}|${v[0]}"` : ""}>${esc(v[1])}</span>`).join(" ")}</blockquote>`;
-const video = v => `<div>▶ ${link("https://www.youtube.com/watch?v=" + v.id, esc(v.t))}<div class="mut">${esc(v.c)} · ${esc(v.l)} · ${esc(v.n)} Aufrufe</div></div>`;
+// Die Claude-Seite blockiert fremde Player. Dort bleiben es Links; auf einer normalen Website wird direkt abgespielt.
+const PLAYER = !window.claude, WEB = PLAYER && location.protocol.startsWith("http");
+const frame = (src, title, cls) => `<button type="button" class="ghost" data-frame="${esc(src)}" data-title="${esc(title)}" data-cls="${cls}">▶ ${cls === "yt" ? "Hier ansehen" : "Im Spotify-Player öffnen"}</button>`;
+const video = v => `<div class="media">▶ ${link("https://www.youtube.com/watch?v=" + v.id, esc(v.t))}<div class="mut">${esc(v.c)} · ${esc(v.l)} · ${esc(v.n)} Aufrufe</div>${WEB && !v.noembed ? frame("https://www.youtube-nocookie.com/embed/" + v.id + "?autoplay=1&playsinline=1", v.t, "yt") : ""}</div>`;
+const player = p => {
+  if (!PLAYER) return "";
+  const id = (p.url.match(/open\.spotify\.com\/episode\/(\w+)/) || [])[1];
+  return (p.audio ? `<audio controls preload="none" src="${esc(p.audio)}" aria-label="${esc(p.t)}"></audio>` : "") + (WEB && id ? frame("https://open.spotify.com/embed/episode/" + id, p.t, "sp") : "");
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-frame]"); if (!b) return;
+  const f = document.createElement("iframe");
+  f.src = b.dataset.frame; f.title = b.dataset.title; f.className = b.dataset.cls;
+  f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin";
+  b.replaceWith(f);
+});
+// immer nur eine Folge gleichzeitig
+document.addEventListener("play", e => document.querySelectorAll("audio").forEach(a => a !== e.target && a.pause()), true);
 const done = t => { const s = st(t.id); return s.score !== null && s.score >= Math.ceil(t.quiz.length * .8) && s.self && t.open.every((_, i) => (s.open[i] || "").trim().length >= 40); };
 
 /* ---------- Markierungen und Notizen ---------- */
@@ -307,7 +328,7 @@ function lesson(t) {
     <p><label><input type="checkbox" data-read="${k}" ${s.read[k] ? "checked" : ""}> Gelesen und durchdacht</label></p></details>`).join("")}
   <h2>Podcasts zum Thema</h2>
   ${t.pods.map(p => `<div class="card">🎧 <b>${esc(p.t)}</b><div class="mut">${esc(p.show)}${p.lang === "en" ? " · Englisch" : ""}</div>
-    ${p.url ? link(p.url, "Folge auf Spotify") : link(p.search, "Folge auf Spotify suchen") + (p.page ? " · " + link(p.page, "Folge direkt anhören") : "")}${p.showUrl ? " · " + link(p.showUrl, "Zur Sendung") : ""}</div>`).join("")}
+    ${p.url ? link(p.url, "Folge auf Spotify") : link(p.search, "Folge auf Spotify suchen") + (p.page ? " · " + link(p.page, "Folge direkt anhören") : "")}${p.showUrl ? " · " + link(p.showUrl, "Zur Sendung") : ""}${player(p)}</div>`).join("")}
   <h2 id="quiz">Selbsttest</h2><p class="mut">Bestanden ab ${Math.ceil(t.quiz.length * .8)}/${t.quiz.length} richtigen Kreuzen, plus alle freien Antworten und dein ehrliches Häkchen.</p>
   <form id="f">${t.quiz.map((q, k) => { const order = [0, 1, 2].map(x => (x + k + i) % 3); return `<fieldset class="card"><b>${k + 1}. ${esc(q.q)}</b>${order.map(o => `<label class="opt" data-q="${k}" data-o="${o}"><input type="radio" name="q${k}" value="${o}" ${s.pick[k] === o ? "checked" : ""}> ${esc(q.o[o])}</label>`).join("")}<div class="fb"></div></fieldset>`; }).join("")}
   <button type="submit">Auswerten</button> <button type="button" class="ghost" id="reset">Kreuze zurücksetzen</button></form>

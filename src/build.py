@@ -34,7 +34,8 @@ def oembed(v):
         d = json.load(urllib.request.urlopen(u, timeout=30)); return v, d["author_name"], d["title"]
     except urllib.error.HTTPError as e:
         # 401 = Video existiert, nur Einbetten ist gesperrt: Daten aus der Suche behalten
-        if e.code == 401: return v, found[v]["c"], found[v]["t"]
+        if e.code == 401:
+            found[v]["noembed"] = True; return v, found[v]["c"], found[v]["t"]
         return v, None, str(e)
     except Exception as e:
         return v, None, str(e)
@@ -59,15 +60,16 @@ DIRECT = {"Wachstum durch gesunde Beziehungen": "https://open.spotify.com/episod
           "Der Feind des Menschen": "https://open.spotify.com/episode/1viQp7XNm2uMVeJ4iVo3sF"}
 
 def episode(key, needle):
-    hits = [(t, l) for t, l in feeds[key] if needle.lower() in t.lower()]
+    hits = [(t, l, a) for t, l, *a in feeds[key] if needle.lower() in t.lower()]
     assert hits, f"Folge nicht im Feed: {key} / {needle}"
-    title, link = hits[0]
+    title, link, rest = hits[0]
+    audio = rest[0] if rest else ""
     show, lang, show_url = SHOWS[key]
     spotify = DIRECT.get(needle, "")
     if not spotify and "podcasters.spotify.com" in link:
         spotify = link
     search = "https://open.spotify.com/search/" + urllib.parse.quote(title.split("|")[0].strip() if key != "comer" else needle + " John Mark Comer")
-    return dict(t=title, show=show, lang=lang, url=spotify, search=search, showUrl=show_url, page=link if link.startswith("http") else "")
+    return dict(t=title, audio=audio, show=show, lang=lang, url=spotify, search=search, showUrl=show_url, page=link if link.startswith("http") else "")
 
 topics = []
 for t in TOPICS:
