@@ -502,6 +502,7 @@ function route() {
   setPage(t ? t.id : h === "kern" ? "kern" : null);
   scrollTo(0, 0);
 }
+if (!window.claude && location.protocol.startsWith("http") && navigator.serviceWorker) navigator.serviceWorker.register("sw.js", {scope: "./"}).catch(() => {});
 addEventListener("hashchange", route);
 route();
 connect().catch(() => showSync("Gespeichert nur in diesem Browser."));
