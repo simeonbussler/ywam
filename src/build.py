@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from content import TOPICS, CORE
 from check import CHECK
 from apply import APPLY
-from words import WORDS
+from words import WORDS, MORE
 
 here = Path(__file__).parent
 if not (here/"schlachter.json").exists():
@@ -98,9 +98,12 @@ core = [dict(q=q, p=passage(r), topic=i) for q, r, i in CORE]
 
 words = []
 for wid, term, pattern, text, ref, phrase in WORDS:
-    p = passage(ref)
-    assert phrase in " ".join(v[1] for v in p["v"]), f"Ausschnitt steht nicht in {ref}: {phrase}"
-    words.append(dict(id=wid, t=term, re=pattern, a=text, x=phrase, p=p))
+    defs = []
+    for r, x in [(ref, phrase)] + MORE[wid]:
+        p = passage(r)
+        assert x in " ".join(v[1] for v in p["v"]), f"Ausschnitt steht nicht in {r}: {x}"
+        defs.append(dict(x=x, p=p))
+    words.append(dict(id=wid, t=term, re=pattern, a=text, d=defs))
 
 data = json.dumps(dict(topics=topics, core=core, words=words), ensure_ascii=False).replace("</", "<\\/")
 page = (here/"template.html").read_text().replace("/*DATA*/null", data).replace("/*CONFIG*/null", (here/"config.json").read_text().strip())

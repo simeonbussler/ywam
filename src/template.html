@@ -112,7 +112,9 @@ details:not(.read) .unread{display:none}
 @media(min-width:1100px){.notebtn{display:none}}
 #side .goto{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border-radius:10px;margin:6px 0}
 .term{text-decoration:underline dotted var(--acc);text-decoration-thickness:2px;text-underline-offset:3px;cursor:help}
-#pop{position:fixed;z-index:50;width:min(340px,calc(100vw - 16px));max-height:min(420px,calc(100vh - 16px));overflow-y:auto;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:10px 14px 14px;box-shadow:0 8px 30px #000a;font-size:.93rem}
+#tool button[data-look]{background:var(--card);font-size:1rem}
+.def{border-top:1px solid var(--line);margin-top:8px}
+#pop{position:fixed;z-index:50;width:min(400px,calc(100vw - 16px));max-height:min(480px,calc(100vh - 16px));overflow-y:auto;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:10px 14px 14px;box-shadow:0 8px 30px #000a;font-size:.93rem}
 #pop[hidden]{display:none}#pop p{margin:.4em 0}
 .pophead{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem}
 button.bm[aria-pressed="true"]{background:var(--acc);color:#000}
@@ -168,7 +170,8 @@ body.notes #fab{display:none}
 <div id="tool" role="toolbar" aria-label="Markieren" hidden><span>Markieren:</span>
 <button type="button" data-c="y" style="background:#ffd600" aria-label="Gelb markieren"></button>
 <button type="button" data-c="g" style="background:#3cc864" aria-label="Grün markieren"></button>
-<button type="button" data-c="b" style="background:#4696ff" aria-label="Blau markieren"></button></div>
+<button type="button" data-c="b" style="background:#4696ff" aria-label="Blau markieren"></button>
+<button type="button" data-look aria-label="Wort erklären" title="Wort erklären">📖</button></div>
 <script>
 /* zeigt Ladefehler an, statt eine leere Seite zu lassen; bewusst alte Syntax */
 window.onerror = function (msg, src, line) {
@@ -494,6 +497,13 @@ document.addEventListener("selectionchange", () => {
 });
 tool.addEventListener("pointerdown", e => e.preventDefault());
 tool.onclick = e => {
+  if (e.target.dataset.look !== undefined) {
+    const sel = getSelection(); if (sel.isCollapsed) return;
+    const text = sel.toString(), rect = sel.getRangeAt(0).getBoundingClientRect();
+    e.stopPropagation(); sel.removeAllRanges(); tool.hidden = true;
+    if (!lookup(text, rect)) openPop("Wort erklären", `<p>Markiere dafür ein einzelnes Wort.</p>`, rect);
+    return;
+  }
   const c = e.target.dataset.c, parts = selectionParts().length ? selectionParts() : picked;
   if (!c || !parts.length) return;
   data().hl.push({id: Date.now().toString(36), c, parts, note: ""});
@@ -691,7 +701,7 @@ function glossify() {
     });
   });
 }
-const explain = w => `<p>${esc(w.a)} <span class="mut">(keine Bibelworte)</span></p><p>Die Bibel: <b>„${esc(w.x)}“</b></p>${verse(w.p)}`;
+const explain = w => `<p>${esc(w.a)} <span class="mut">(keine Bibelworte)</span></p><p><b>${w.d.length} Bibelstellen zum Vergleichen</b></p>${w.d.map((d, n) => `<div class="def"><p>${n + 1}. <b>„${esc(d.x)}“</b></p>${verse(d.p)}</div>`).join("")}`;
 const bmButton = w => `<button type="button" class="ghost bm" data-bm="${w.id}" aria-pressed="${!!st("merk").bm[w.id]}">${st("merk").bm[w.id] ? "🔖 Gemerkt" : "🔖 Merken"}</button>`;
 const pop = document.getElementById("pop");
 let popTimer = 0;
@@ -699,12 +709,47 @@ function hidePop() { pop.hidden = true; }
 function showPop(el) {
   const w = D.words.find(x => x.id === el.dataset.term);
   clearTimeout(popTimer);
-  pop.innerHTML = `<div class="pophead"><b>${esc(w.t)}</b><button type="button" class="icon" data-close aria-label="Schließen">×</button></div>${explain(w)}${bmButton(w)}`;
-  pop.hidden = false;
-  const r = el.getBoundingClientRect(), W = pop.offsetWidth, H = pop.offsetHeight;
-  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - W - 8)) + "px";
-  pop.style.top = (r.bottom + H + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - H - 6)) + "px";
+  openPop(w.t, explain(w) + bmButton(w), el.getBoundingClientRect());
 }
+function openPop(title, html, r) {
+  clearTimeout(popTimer);
+  pop.innerHTML = `<div class="pophead"><b>${esc(title)}</b><button type="button" class="icon" data-close aria-label="Schließen">×</button></div>${html}`;
+  pop.hidden = false; pop.scrollTop = 0;
+  const W = pop.offsetWidth, H = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - W - 8)) + "px";
+  pop.style.top = (r.bottom + H + 8 < innerHeight ? r.bottom + 6 : Math.max(8, Math.min(r.top - H - 6, innerHeight - H - 8))) + "px";
+}
+/* Rechtsklick oder 📖 auf ein beliebiges Wort */
+const allVerses = () => D.topics.flatMap(t => [...t.questions.flatMap(q => q.p), ...t.quiz.map(q => q.p), ...t.check.flat().map(c => c.p)]);
+function lookup(text, rect) {
+  const word = text.trim().replace(/^[^A-Za-zÄÖÜäöüß]+|[^A-Za-zÄÖÜäöüß]+$/g, "");
+  if (word.length < 3 || word.length > 40) return false;
+  termRe.lastIndex = 0;
+  const m = [...word.matchAll(termRe)][0];
+  if (m) { const w = D.words[m.slice(1).findIndex(Boolean)]; openPop(w.t, explain(w) + bmButton(w), rect); return true; }
+  const re = new RegExp("(?<![A-Za-zÄÖÜäöüß])" + word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-zÄÖÜäöüß])", "i"), seen = new Set();
+  const hits = allVerses().filter(p => !seen.has(p.ref) && p.v.some(v => re.test(v[1])) && seen.add(p.ref)).sort((a, b) => b.j - a.j).slice(0, 3);
+  openPop(word, `<p>Zu diesem Wort gibt es noch keine Erklärung.</p>` + (hits.length ? `<p><b>Bibelstellen aus den Lektionen mit diesem Wort</b></p>${hits.map(p => verse(p)).join("")}` : `<p class="mut">In den Bibelstellen der Lektionen kommt es so nicht vor.</p>`), rect);
+  return true;
+}
+function wordAt(x, y) {
+  let node, at;
+  if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(x, y); if (!c) return null; node = c.offsetNode; at = c.offset; }
+  else if (document.caretRangeFromPoint) { const c = document.caretRangeFromPoint(x, y); if (!c) return null; node = c.startContainer; at = c.startOffset; }
+  if (!node || node.nodeType !== 3) return null;
+  for (const m of node.textContent.matchAll(/[A-Za-zÄÖÜäöüß]+/g)) if (at >= m.index && at <= m.index + m[0].length) {
+    const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
+    return {word: m[0], rect: r.getBoundingClientRect()};
+  }
+  return null;
+}
+app.addEventListener("contextmenu", e => {
+  if (e.shiftKey || e.target.closest("a, textarea, input, button, audio")) return;   // dort bleibt das Browser-Menü
+  const term = e.target.closest(".term");
+  if (term) { e.preventDefault(); showPop(term); return; }
+  const sel = getSelection(), hit = !sel.isCollapsed ? {word: sel.toString(), rect: sel.getRangeAt(0).getBoundingClientRect()} : wordAt(e.clientX, e.clientY);
+  if (hit && lookup(hit.word, hit.rect)) e.preventDefault();
+});
 const later = () => { clearTimeout(popTimer); popTimer = setTimeout(hidePop, 350); };
 app.addEventListener("pointerover", e => { const el = e.target.closest(".term"); if (el && e.pointerType === "mouse" && !e.buttons && getSelection().isCollapsed) { clearTimeout(popTimer); popTimer = setTimeout(() => showPop(el), 200); } });
 app.addEventListener("pointerout", e => { if (e.target.closest(".term") && e.pointerType === "mouse") later(); });
@@ -725,7 +770,7 @@ addEventListener("scroll", () => { if (!pop.matches(":hover")) hidePop(); }, {pa
 function merk() {
   const list = saved(), card = w => `<div class="card"><h3>${esc(w.t)}</h3>${explain(w)}${bmButton(w)}</div>`;
   app.innerHTML = `<h1>Meine Lesezeichen</h1>
-  <p class="mut">Unterstrichene Wörter in den Lektionen kannst du mit der Maus berühren oder antippen und dort merken.</p>
+  <p class="mut">Unterstrichene Wörter in den Lektionen kannst du mit der Maus berühren oder antippen und dort merken. Rechtsklick auf ein beliebiges Wort zeigt Erklärung oder Bibelstellen.</p>
   ${list.length ? list.map(card).join("") : `<div class="card">Noch nichts gemerkt.</div>`}
   <h2>Weitere Wörter</h2>${D.words.filter(w => !list.includes(w)).map(w => `<details class="card"><summary>${esc(w.t)}</summary><div>${explain(w)}<p>${bmButton(w)}</p></div></details>`).join("")}`;
 }
