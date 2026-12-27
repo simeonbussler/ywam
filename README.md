@@ -2,7 +2,7 @@
 
 `index.html` im Browser öffnen. Kein Server, keine Installation. Fortschritt und Antworten bleiben im jeweiligen Browser. Auf der Claude-Artifact-Seite wird zusätzlich im Claude-Konto gespeichert, auf der Website nach Anmeldung in Supabase (`supabase/schema.sql`, `src/config.json`). Videos und Podcasts spielen nur auf der Website direkt ab.
 
-Website (noch nicht veröffentlicht): Netlify-Projekt `ywam-dts-lernen`
+Website: https://simeonbussler.github.io/ywam/
 
 8 Lektionen, 53 Fragen: Bibelstellen (Schlachter 1951), Kurzzusammenfassung, Videos, Podcasts, Selbsttest. Textstellen lassen sich farbig markieren, Notizen stehen rechts (auf dem Handy über den Knopf „Notizen“).
 
