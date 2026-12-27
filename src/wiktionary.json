@@ -1,0 +1,287 @@
+{
+ "gnade": {
+  "title": "Gnade",
+  "rev": "10742096",
+  "date": "2026-08-26",
+  "senses": [
+   "(Theologie) die Hilfe Gottes in den prophetischen Religionen (Judentum, Christentum, Islam), Sünden unverdient zu vergeben",
+   "die Handlung, eine Strafe, die man verhängen kann, einzuschränken oder aufzuheben; auch: (Rechtswissenschaft) die juristisch bindende Anordnung, eine bereits verhängte Strafe zu mindern oder insgesamt zu erlassen",
+   "die Gunst, die Unterstützung, die zum Beispiel eine höherrangige Person oder auch besondere Umstände gewähren können"
+  ],
+  "origin": "Das Wort lässt sich auf germanisch *(ga)næþon „Gunst“ zurückführen, welches sich auch in altfranzösisch nethe bezeugen lässt; vermutlich ein Verbalabstraktum zu einem lediglich noch im Gotischen bezeugten Verb niþan „unterstützen, beistehen“; zunächst als allgemeine Bezeichnung für „Milde gegenüber Verurteilten“ verwendet, wird der Begriff Gnade schon bald fast ausschließlich mit dem Christentum und der damit verbundenen Gottesgnade in Verbindung gebracht"
+ },
+ "barmherzigkeit": {
+  "title": "Barmherzigkeit",
+  "rev": "9717438",
+  "date": "2023-01-24",
+  "senses": [
+   "die Eigenschaft, barmherzig zu sein und/oder zu handeln"
+  ],
+  "origin": "mittelhochdeutsch:barmherzekeit, früher auch barmherze, althochdeutsch: armherzī, belegt seit dem 8. Jahrhundert; vergleiche gotisch: armahaírtei nach lateinisch: misericordia strukturell: Ableitung zu barmherzig mit dem Derivatem (Ableitungsmorphem) -keit"
+ },
+ "glaube": {
+  "title": "Glaube",
+  "rev": "10822931",
+  "date": "2026-11-10",
+  "senses": [
+   "(Religion) religiöses Bekenntnis",
+   "sicheres Dafürhalten; unbewiesene Überzeugung"
+  ],
+  "origin": "mittelhochdeutsch g(e)loube, althochdeutsch gilouba, giloubo, belegt seit dem 8. Jahrhundert Ableitung des Substantivs vom Stamm des Verbs glauben mit dem Derivatem (Ableitungsmorphem) -e"
+ },
+ "suende": {
+  "title": "Sünde",
+  "rev": "10528962",
+  "date": "2026-01-14",
+  "senses": [
+   "Übertretung eines religiösen Gebotes oder Verbotes",
+   "negativer Zustand, der durch eine Sünde im religiösen Sinn eintritt",
+   "Durchführung einer Handlung, die negative Auswirkungen hat, wider besseres Wissen"
+  ],
+  "origin": "mittelhochdeutsch sünde, althochdeutsch sunta, germanisch *sanþ-/sund- „wahr, seiend“. Das Wort ist seit dem 8. Jahrhundert belegt."
+ },
+ "busse": {
+  "title": "Buße",
+  "rev": "10706631",
+  "date": "2026-07-02",
+  "senses": [
+   "(Religion) Umkehr des Menschen zu Gott, von dem er sich durch die Sünde entfernt hat",
+   "(allgemein) Bereuen; (dadurch entstandene) Besserung",
+   "(juristisch) rechtliche Sanktion gegenüber einer Übertretungen; schweizerisch auch amtlich für Geldbuße"
+  ],
+  "origin": "Gemeingermanisch *botō f. „Besserung“, althochdeutsch buoz, buoza, mittelhochdeutsch buoz m., buoze f.. Dehnstufiges Abstraktum zu baß, besser. Das Wort ist seit dem 9. Jahrhundert belegt."
+ },
+ "vergebung": {
+  "title": "Vergebung",
+  "rev": "10634391",
+  "date": "2026-04-11",
+  "senses": [
+   "Akt des Verzeihens",
+   "Handlung, bei der etwas verteilt wird, zum Beispiel ein Auftrag oder ein Preis"
+  ],
+  "origin": "Ableitung zum Stamm des Verbs vergeben mit dem Derivatem (Ableitungsmorphem) -ung"
+ },
+ "erloesung": {
+  "title": "Erlösung",
+  "rev": "10439018",
+  "date": "2025-10-28",
+  "senses": [
+   "(Religion) Prozess oder ein Punkt des Heraustretens aus einem Zustand der Unfreiheit, Bedrängung, Entfremdung oder der vererbten Sünde",
+   "Befreiung von etwas",
+   "(veraltet) Freikaufen eines Sklaven"
+  ],
+  "origin": "mittelhochdeutsch erlœsunge, althochdeutsch irlösunga, belegt seit der Zeit um 1000"
+ },
+ "rechtfertigung": {
+  "title": "Rechtfertigung",
+  "rev": "10762830",
+  "date": "2026-09-04",
+  "senses": [
+   "(Theologie) protestantische Lehre, die sich mit der Frage beschäftigt, unter welchen Voraussetzungen das durch Sünde belastete Verhältnis zwischen Mensch und Gott wieder versöhnt werden könne",
+   "Begründung, weshalb eine Behauptung, ein bestimmtes Verhalten oder sonst ein Umstand (sachlich, rechtlich, moralisch) richtig, vertretbar oder jemandem ausnahmsweise nicht vorwerfbar sei",
+   "(Verfassungsrecht) Begründung für die Rechtmäßigkeit des Eingriffs in den Schutzbereich eines Grundrechts"
+  ],
+  "origin": "Ableitung von dem Verb (sich) rechtfertigen, abgeleitet aus dem mittelhochdeutschen rehtvertigen, rehtvertic, rechtfertig sowie fertig."
+ },
+ "versoehnung": {
+  "title": "Versöhnung",
+  "rev": "10661070",
+  "date": "2026-05-12",
+  "senses": [
+   "Wendung zwischen Personen zu einer mehrseitigen, positiven und dauerhaften Grundhaltung des gegenseitigen Vertrauens, der Bereitschaft zueinander zu stehen und/oder miteinander die Zukunft zu gestalten, die sich zuvor Verletzungen bzw. Schäden antaten und infolge ablehnend oder feindlich zueinander standen",
+   "(Philosophie) Vermittlung, die am Ende der Dialektik die Widersprüche in einer Synthese aufhebt",
+   "(Politik) [1] als Bestandteil der Vergangenheits- und/oder Konfliktbewältigung"
+  ],
+  "origin": "etymologisch: mittelhochdeutsch versüenunge strukturell: Ableitung zum Stamm des Verbs versöhnen mit dem Suffix (Derivatem) -ung"
+ },
+ "liebe": {
+  "title": "Liebe",
+  "rev": "10542181",
+  "date": "2026-02-01",
+  "senses": [
+   "(kein Plural) inniges Gefühl der Zuneigung für jemanden oder für etwas",
+   "(kein Plural) sexuell oder erotisch motivierte Neigung zu jemandem oder zu einer Sache",
+   "(kein Plural) Geschlechtsakt; Akt der körperlichen Vereinigung in Folge von [2]"
+  ],
+  "origin": "als Abstraktbildung zum Adjektiv lieb aus den althochdeutschen Begriffen liubī (9. Jahrhundert) und lioba (11. Jahrhundert) entstanden, die im Mittelhochdeutschen zu liebe wurden. Dies stand für Wohlgefallen für oder durch etwas, das Liebsein oder Liebhaben, Gunst und Freundlichkeit. Erst im 15. oder 16. Jahrhundert bekam das Wort die heutige Bedeutung und verdrängte den älteren Ausdruck Minne."
+ },
+ "anbetung": {
+  "title": "Anbetung",
+  "rev": "10611806",
+  "date": "2026-03-23",
+  "senses": [
+   "Verehrung, Huldigung oder sonstige rituelle Kontaktaufnahme mit einer Entität, die als göttlich oder gottgleich wahrgenommen wird"
+  ],
+  "origin": "Ableitung zum Stamm des Verbs anbeten mit dem Suffix (Derivatem) -ung"
+ },
+ "fuerbitte": {
+  "title": "Fürbitte",
+  "rev": "10588022",
+  "date": "2026-02-27",
+  "senses": [
+   "Gebet für jemand anderen (sowohl im persönlichen Gebet als auch innerhalb der kirchlichen Liturgie)"
+  ],
+  "origin": "Konversion aus dem Infinitiv des Verbs fürbitten mittelhochdeutsch vürbete, -bitte"
+ },
+ "gebet": {
+  "title": "Gebet",
+  "rev": "10458783",
+  "date": "2025-11-22",
+  "senses": [
+   "(Religion) an einen Gott gerichtete Bitte, Gespräch mit einem Gott",
+   "(Religion) meist festgelegte Worte, die an eine Gottheit gerichtet sind, um sie zu bitten, ihr zu danken oder sie zu verehren"
+  ],
+  "origin": "mittelhochdeutsch gebet, althochdeutsch gibet, westgermanisch *ga-beda- „Gebet“, von bitten abgeleitet, die ursprüngliche Bedeutung ist also allgemein „Bitte“; später dann nur noch im religiösem Kontext verwendet; das dazugehörige Verb beten entstand erst später; das Wort ist seit dem 8. Jahrhundert belegt."
+ },
+ "evangelium": {
+  "title": "Evangelium",
+  "rev": "10577573",
+  "date": "2026-02-26",
+  "senses": [
+   "Christentum: die vier Hauptbücher des Neuen Testaments",
+   "Christentum, kein Plural: generell die christliche Glaubensbotschaft",
+   "(Katholizismus, Liturgie) verkürzt von „Verkündigung des Evangeliums“: letzte Schriftlesung aus einem Evangelium[1] im Gottesdienst; nach anderer Auffassung bestimmter Abschnitt eines der Evangelien in dieser gottesdienstlichen Lesung"
+  ],
+  "origin": "mittelhochdeutsch ēwangēli, ēvangēli, ēwangelje, althochdeutsch ēwangēlio, ēvangēlio, im 9. Jahrhundert von kirchenlateinisch euangelium entlehnt, das auf griechisch εὐαγγέλιον (euangelion) „gute Botschaft“ zurückgeht"
+ },
+ "juenger": {
+  "title": "Jünger",
+  "rev": "10831888",
+  "date": "2026-11-23",
+  "senses": [
+   "(Christentum) einer der zunächst zwölf Männer, die Schüler und Anhänger von Jesus waren und die später als Apostel das Evangelium verkündeten",
+   "(gehoben) jemand, der von einer Sache oder einer Person überzeugt ist und dieser anhängt; jemand, der ein Schüler einer Person ist"
+  ],
+  "origin": "Jünger stammt vom althochdeutschen jungiro (Apostel, Anhänger, Schüler) ab, belegt seit der Zeit um 900. Im Mittelhochdeutschen lautete das Wort junger (Lehrling, Schüler, Novize). Es handelt sich um die Substantivierung des Komparativs einer Vorform von jung."
+ },
+ "nachfolge": {
+  "title": "Nachfolge",
+  "rev": "10572268",
+  "date": "2026-02-24",
+  "senses": [
+   "die Übernahme einer Stellung, eines Amtes oder der Arbeit von einer Person, die diese Stellung/das Amt/die Arbeit vorher innehatte"
+  ],
+  "origin": ""
+ },
+ "geist": {
+  "title": "Heiliger Geist",
+  "rev": "10632282",
+  "date": "2026-04-09",
+  "senses": [
+   "(Christentum) dritte Person der Trinität (das heißt des dreifaltigen Gottes)"
+  ],
+  "origin": ""
+ },
+ "wiedergeburt": {
+  "title": "Wiedergeburt",
+  "rev": "10090370",
+  "date": "2024-07-04",
+  "senses": [
+   "(übertr., kPl., Christentum) Eintritt in einen spirituellen/religiösen Zustand des Daseins durch einen Akt göttlicher Gnade/Berufung, als Gegensatz zum vorhergehenden Lebensabschnitt",
+   "(Religion) der Anfang eines neuen Lebens ein und desselben Individuums nach dem Tod als ein anderes Lebewesen",
+   "(übertr.) erneute Popularität oder Verwendung eines Systems, einer Sache oder Idee"
+  ],
+  "origin": "Determinativkompositum, zusammengesetzt aus dem Präfix wieder- und dem Substantiv Geburt"
+ },
+ "gerechtigkeit": {
+  "title": "Gerechtigkeit",
+  "rev": "10274119",
+  "date": "2025-05-13",
+  "senses": [
+   "Einstellung, Prinzip, Zustand, bei denen jede Person das erhält, was ihr zusteht",
+   "das Gerechtsein",
+   "(va.) Gerechtsame, Nutzungsrecht an einem Grundstück"
+  ],
+  "origin": "Ableitung zu dem Adjektiv gerecht mit den Derivatemen (Ableitungsmorphemen) -igkeit"
+ },
+ "friede": {
+  "title": "Friede",
+  "rev": "10821543",
+  "date": "2026-11-08",
+  "senses": [
+   "ältere Form zu: Frieden"
+  ],
+  "origin": "mittelhochdeutsch vride, althochdeutsch fridu, germanisch *friþu- „Friede“, belegt seit dem 8. Jahrhundert"
+ },
+ "demut": {
+  "title": "Demut",
+  "rev": "10554761",
+  "date": "2026-02-05",
+  "senses": [
+   "(Religion) vor allem religiös geprägte Geisteshaltung, bei der sich der Mensch in Erkenntnis der eigenen Unvollkommenheit dem göttlichen Willen unterwirft",
+   "das Zurückzunehmen der eigenen Interessen gegenüber einer höheren Macht oder gegenüber einer Gemeinschaft"
+  ],
+  "origin": "mittelhochdeutsch diemüete, diemuot, althochdeutsch diomuoti „dienstwillig, demütig“, also eigentlich „Gesinnung eines Dienenden“. Das Wort ist in der Form dheomoti bereits im 8. Jahrhundert belegt."
+ },
+ "stolz": {
+  "title": "Stolz",
+  "rev": "10817454",
+  "date": "2026-11-02",
+  "senses": [
+   "Selbstwertgefühl, Selbstbewusstsein",
+   "Gegenstand oder Person des gehobenen Selbstwertgefühls",
+   "übergroße Selbstzufriedenheit (in der katholischen Theologie eine der sieben Todsünden)"
+  ],
+  "origin": ""
+ },
+ "versuchung": {
+  "title": "Versuchung",
+  "rev": "10602638",
+  "date": "2026-03-06",
+  "senses": [
+   "äußerst verlockender Reiz, der zu einer Handlung verleitet, die verboten, unmoralisch, irrsinnig, und/oder destruktiv (zerstörerisch) ist"
+  ],
+  "origin": "Ableitung vom Stamm des Verbs versuchen mit dem Derivatem (Ableitungsmorphem) -ung"
+ },
+ "gemeinde": {
+  "title": "Gemeinde",
+  "rev": "10734079",
+  "date": "2026-08-10",
+  "senses": [
+   "(Ideologie, Politik, Religion) Gruppe von Personen, die sich mit einer Person, Ideologie oder Organisation identifizieren oder zu einem bestimmten Anlass vereinen",
+   "gesellschaftliches Gebilde: Gemeinschaft mit höherem Organisationsgrad",
+   "(Verwaltung) allgemeine Bezeichnung für Ortschaft, Stadt, Großgemeinde oder Dorf"
+  ],
+  "origin": "mittelhochdeutsch: gemeinde, althochdeutsch gimeinida. Das Wort ist seit dem 8. Jahrhundert belegt."
+ },
+ "zeugnis": {
+  "title": "Zeugnis",
+  "rev": "10221648",
+  "date": "2025-02-13",
+  "senses": [
+   "(Religion) ein persönlicher Bekehrungsbericht, oder Bericht einer Gotteserfahrung",
+   "(Recht) Zeugenaussage",
+   "schriftliches Dokument, das eine Leistungsbewertung beurkundet, Nachweis"
+  ],
+  "origin": "[2] mittelhochdeutsch „(gi)ziugnisse“, strukturell: Ableitung zum Stamm von Zeuge mit dem Derivatem (Ableitungsmorphem) -nis"
+ },
+ "weisheit": {
+  "title": "Weisheit",
+  "rev": "10226788",
+  "date": "2025-02-22",
+  "senses": [
+   "ohne Plural: auf Erfahrungen und umfassendem Wissen beruhende tiefe Einsicht in Lebenszusammenhänge",
+   "auch ironisch: kluge Sprüche"
+  ],
+  "origin": "mittelhochdeutsch, althochdeutsch wīsheit, belegt seit dem 9. Jahrhundert Ableitung vom Stamm des Adjektivs weise mit dem Derivatem (Ableitungsmorphem) -heit"
+ },
+ "hoffnung": {
+  "title": "Hoffnung",
+  "rev": "10642612",
+  "date": "2026-04-22",
+  "senses": [
+   "Glaube beziehungsweise Erwartung eines erwünschten Ereignisses in der Zukunft, ohne dass Gewissheit darüber besteht, ob es auch wirklich eintreten wird",
+   "Mensch, Gegenstand oder Handlung, der oder die zu solchem Glauben Anlass gibt"
+  ],
+  "origin": "mittelhochdeutsch hoffenunge Substantivierung (Ableitung) vom Stamm des Verbs hoffen mit dem Derivatem (Ableitungsmorphem) -ung"
+ },
+ "ewigesleben": {
+  "title": "ewiges Leben",
+  "rev": "10802978",
+  "date": "2026-10-16",
+  "senses": [
+   "(Religion, Religionen) ewig anhaltendes, nach dem leiblichen Tod weitergehendes Leben"
+  ],
+  "origin": ""
+ }
+}

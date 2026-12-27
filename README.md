@@ -4,6 +4,8 @@
 
 Website: https://ywam-tau.vercel.app
 
+Worterklärungen „Definition heute“ und „Wortherkunft“: deutsches Wiktionary, CC BY-SA 4.0 (src/wikt.py).
+
 8 Lektionen, 53 Fragen: Bibelstellen (Schlachter 1951), Kurzzusammenfassung, Videos, Podcasts, Selbsttest. Textstellen lassen sich farbig markieren, Notizen stehen rechts (auf dem Handy über den Knopf „Notizen“).
 
 ## Ändern

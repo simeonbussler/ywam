@@ -96,6 +96,7 @@ for t in TOPICS:
     topics.append(dict(id=t["id"], title=t["title"], questions=qs, pods=[episode(*p) for p in t["pods"]], quiz=quiz, open=t["open"], check=checks(t)))
 core = [dict(q=q, p=passage(r), topic=i) for q, r, i in CORE]
 
+wikt = json.loads((here/"wiktionary.json").read_text())
 words = []
 for wid, term, pattern, text, ref, phrase in WORDS:
     defs = []
@@ -103,7 +104,7 @@ for wid, term, pattern, text, ref, phrase in WORDS:
         p = passage(r)
         assert x in " ".join(v[1] for v in p["v"]), f"Ausschnitt steht nicht in {r}: {x}"
         defs.append(dict(x=x, p=p))
-    words.append(dict(id=wid, t=term, re=pattern, a=text, d=defs))
+    words.append(dict(id=wid, t=term, re=pattern, a=text, d=defs, w=wikt.get(wid)))
 
 data = json.dumps(dict(topics=topics, core=core, words=words), ensure_ascii=False).replace("</", "<\\/")
 page = (here/"template.html").read_text().replace("/*DATA*/null", data).replace("/*CONFIG*/null", (here/"config.json").read_text().strip())

@@ -117,6 +117,8 @@ details:not(.read) .unread{display:none}
 #pop{position:fixed;z-index:50;width:min(400px,calc(100vw - 16px));max-height:min(480px,calc(100vh - 16px));overflow-y:auto;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:10px 14px 14px;box-shadow:0 8px 30px #000a;font-size:.93rem}
 #pop[hidden]{display:none}#pop p{margin:.4em 0}
 .pophead{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem}
+.wtabs .tabs button{padding:7px 13px}.wtabs .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.wtabs ol{padding-left:20px}.wtabs li{margin:6px 0}
 button.bm[aria-pressed="true"]{background:var(--acc);color:#000}
 .point{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 button.ja[aria-pressed="true"]{background:var(--ok);color:#000}button.nein[aria-pressed="true"]{background:#ffb020;color:#000}
@@ -662,6 +664,7 @@ function quellen() {
   const ch = {}; D.topics.forEach(t => t.questions.forEach(q => q.vids.forEach(v => ch[v.c] = (ch[v.c] || 0) + 1)));
   app.innerHTML = `<p><a href="#">← Übersicht</a></p><h1>Quellen & Hinweise</h1>
   <div class="card"><b>Bibel</b><br>Schlachter 1951, Genfer Bibelgesellschaft, bezogen über getbible.net (nur nicht-kommerzielle Weitergabe).</div>
+  <div class="card"><b>Worterklärungen</b><br>„Definition heute“ und „Wortherkunft“ sind aus dem deutschen Wiktionary übernommen (CC BY-SA 4.0). Wiktionary wird von Freiwilligen geschrieben und ist kein wissenschaftliches Fachwörterbuch. Zum Gegenprüfen sind DWDS und Duden verlinkt. Maßstab bleibt die Bibel.</div>
   <div class="card"><b>Was Bibel ist und was nicht</b><br>Nur die eingerückten Zitate sind Bibeltext. Kurzantworten, Testfragen und Hinweise sind Zusammenfassungen und können irren. Die Auswahl der Stellen ist nicht vollständig.</div>
   <div class="card"><b>Videos und Podcasts</b><br>Links, Titel und Kanäle wurden am 26.12.2026 abgerufen, die Aufrufzahlen stammen von diesem Tag. Die Inhalte wurden <b>nicht vollständig angehört</b>. Die Sprecher kommen aus verschiedenen Traditionen (Johannes Hartl ist z. B. katholisch) und sind sich nicht in allem einig. Prüfe, was du hörst.</div>
   <div class="card"><b>Einträge umziehen</b><br><span class="mut">„Kopieren“ auf der alten Seite, Text hier auf der neuen Seite einfügen und „Übernehmen“.</span>
@@ -701,7 +704,23 @@ function glossify() {
     });
   });
 }
-const explain = w => `<p>${esc(w.a)} <span class="mut">(keine Bibelworte)</span></p><p><b>${w.d.length} Bibelstellen zum Vergleichen</b></p>${w.d.map((d, n) => `<div class="def"><p>${n + 1}. <b>„${esc(d.x)}“</b></p>${verse(d.p)}</div>`).join("")}`;
+/* Reiter: zuerst die Bibel (Maßstab), dann heutiger Sprachgebrauch und Wortherkunft */
+const sources = word => { const q = encodeURIComponent(word); return `<p class="mut">Nachschlagen: ${link("https://www.dwds.de/wb/" + q, "DWDS (Akademie der Wissenschaften)")} · ${link("https://www.duden.de/suchen/dudenonline/" + q, "Duden")} · ${link("https://de.wiktionary.org/wiki/" + q.replace(/%20/g, "_"), "Wiktionary")}</p>`; };
+const credit = x => `<p class="mut">Wörtlich aus ${link("https://de.wiktionary.org/w/index.php?title=" + encodeURIComponent(x.title) + "&oldid=" + x.rev, "Wiktionary „" + esc(x.title) + "“")} (Stand ${x.date.split("-").reverse().join(".")}, ${link("https://creativecommons.org/licenses/by-sa/4.0/deed.de", "CC BY-SA 4.0")}, ohne Wiki-Formatierung, gekürzt auf höchstens 3 Bedeutungen).</p>`;
+const explain = w => {
+  const x = w.w, none = what => `<p>Zu diesem Wort gibt es dort ${what}.</p>`;
+  const panels = [
+    ["Bibel", `<p>${esc(w.a)} <span class="mut">(keine Bibelworte)</span></p><p><b>${w.d.length} Bibelstellen zum Vergleichen</b></p>${w.d.map((d, n) => `<div class="def"><p>${n + 1}. <b>„${esc(d.x)}“</b></p>${verse(d.p)}</div>`).join("")}`],
+    ["Definition heute", `<p class="note">Heutiger Sprachgebrauch, keine biblische Lehre. Er kann von der Bibel abweichen.</p>${x && x.senses.length ? `<ol>${x.senses.map(d => `<li>${esc(d)}</li>`).join("")}</ol>${credit(x)}` : none("keinen Eintrag")}${sources(x ? x.title : w.t)}`],
+    ["Wortherkunft", `${x && x.origin ? `<p>${esc(x.origin)}</p>${credit(x)}` : none("keine Angabe zur Herkunft")}${sources(x ? x.title : w.t)}`]];
+  return `<div class="wtabs"><div class="tabs" role="tablist">${panels.map(([n], i) => `<button type="button" class="ghost" role="tab" data-tab="${i}" aria-selected="${!i}">${n}</button>`).join("")}</div>${panels.map(([, h], i) => `<div data-panel="${i}"${i ? " hidden" : ""}>${h}</div>`).join("")}</div>`;
+};
+document.addEventListener("click", e => {
+  const tab = e.target.closest("[data-tab]"); if (!tab) return;
+  const box = tab.closest(".wtabs");
+  box.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-selected", x === tab));
+  box.querySelectorAll("[data-panel]").forEach(x => x.hidden = x.dataset.panel !== tab.dataset.tab);
+});
 const bmButton = w => `<button type="button" class="ghost bm" data-bm="${w.id}" aria-pressed="${!!st("merk").bm[w.id]}">${st("merk").bm[w.id] ? "🔖 Gemerkt" : "🔖 Merken"}</button>`;
 const pop = document.getElementById("pop");
 let popTimer = 0;
@@ -729,7 +748,7 @@ function lookup(text, rect) {
   if (m) { const w = D.words[m.slice(1).findIndex(Boolean)]; openPop(w.t, explain(w) + bmButton(w), rect); return true; }
   const re = new RegExp("(?<![A-Za-zÄÖÜäöüß])" + word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-zÄÖÜäöüß])", "i"), seen = new Set();
   const hits = allVerses().filter(p => !seen.has(p.ref) && p.v.some(v => re.test(v[1])) && seen.add(p.ref)).sort((a, b) => b.j - a.j).slice(0, 3);
-  openPop(word, `<p>Zu diesem Wort gibt es noch keine Erklärung.</p>` + (hits.length ? `<p><b>Bibelstellen aus den Lektionen mit diesem Wort</b></p>${hits.map(p => verse(p)).join("")}` : `<p class="mut">In den Bibelstellen der Lektionen kommt es so nicht vor.</p>`), rect);
+  openPop(word, `<p>Zu diesem Wort gibt es noch keine Erklärung.</p>` + (hits.length ? `<p><b>Bibelstellen aus den Lektionen mit diesem Wort</b></p>${hits.map(p => verse(p)).join("")}` : `<p class="mut">In den Bibelstellen der Lektionen kommt es so nicht vor.</p>`) + sources(word), rect);
   return true;
 }
 function wordAt(x, y) {
