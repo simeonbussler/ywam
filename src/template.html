@@ -111,6 +111,11 @@ details.read:not([open]){opacity:.7}
 details:not(.read) .unread{display:none}
 @media(min-width:1100px){.notebtn{display:none}}
 #side .goto{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border-radius:10px;margin:6px 0}
+.term{text-decoration:underline dotted var(--acc);text-decoration-thickness:2px;text-underline-offset:3px;cursor:help}
+#pop{position:fixed;z-index:50;width:min(340px,calc(100vw - 16px));max-height:min(420px,calc(100vh - 16px));overflow-y:auto;background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:10px 14px 14px;box-shadow:0 8px 30px #000a;font-size:.93rem}
+#pop[hidden]{display:none}#pop p{margin:.4em 0}
+.pophead{display:flex;justify-content:space-between;align-items:center;font-size:1.05rem}
+button.bm[aria-pressed="true"]{background:var(--acc);color:#000}
 .point{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 button.ja[aria-pressed="true"]{background:var(--ok);color:#000}button.nein[aria-pressed="true"]{background:#ffb020;color:#000}
 mark{background:rgba(255,214,0,.42);color:inherit;border-radius:3px;cursor:pointer}
@@ -159,6 +164,7 @@ body.notes #fab{display:none}
 <main id="app"><p style="padding:20px">Die Lernplattform wird geladen … Bleibt dieser Satz stehen, schick bitte einen Screenshot davon.</p></main>
 <aside id="side" aria-label="Notizen"></aside>
 <button id="fab" type="button">📝 Notizen</button>
+<div id="pop" role="dialog" aria-label="Worterklärung" hidden></div>
 <div id="tool" role="toolbar" aria-label="Markieren" hidden><span>Markieren:</span>
 <button type="button" data-c="y" style="background:#ffd600" aria-label="Gelb markieren"></button>
 <button type="button" data-c="g" style="background:#3cc864" aria-label="Grün markieren"></button>
@@ -188,12 +194,12 @@ function flatten(s) {
   if (s.note) f.note = s.note;
   if (s.self) f.self = true;
   if (s.score !== null && s.score !== undefined) f.score = s.score;
-  for (const g of ["read", "pick", "open", "chk", "app", "qn"]) for (const [k, v] of Object.entries(s[g] || {})) if (v !== false && v !== "") f[g + "_" + k] = v;
+  for (const g of ["read", "pick", "open", "chk", "app", "qn", "bm"]) for (const [k, v] of Object.entries(s[g] || {})) if (v !== false && v !== "") f[g + "_" + k] = v;
   (s.hl || []).forEach(h => f["hl_" + h.id] = h);
   return f;
 }
 function unflatten(f) {
-  const s = {read: {}, pick: {}, open: {}, chk: {}, app: {}, qn: {}, self: false, score: null, note: "", hl: []};
+  const s = {read: {}, pick: {}, open: {}, chk: {}, app: {}, qn: {}, bm: {}, self: false, score: null, note: "", hl: []};
   Object.keys(f).sort().forEach(key => {
     const v = f[key][1], cut = key.indexOf("_"); if (v === null) return;
     if (cut < 0) s[key] = v;
@@ -357,7 +363,7 @@ async function connect() {
     if (first) { showSync("☁️ In deinem Claude-Konto gespeichert."); schedule(100); }
   }, () => { coll = null; showSync("⚠️ Keine Verbindung zum Konto. Gespeichert in diesem Browser, lade die Seite neu."); });
 }
-const st = id => { const s = S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null}); for (const g of ["chk", "app", "qn"]) if (!s[g]) s[g] = {}; return s; };
+const st = id => { const s = S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null}); for (const g of ["chk", "app", "qn", "bm"]) if (!s[g]) s[g] = {}; return s; };
 const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
@@ -532,7 +538,7 @@ function renderNav() {
   const now = location.hash.slice(1), item = (h, mark, label, extra = "", cls = "") => `<a href="#${h}" class="${now === h ? "on " : ""}${cls}" ${now === h ? 'aria-current="page"' : ""}><b>${mark}</b><span>${label}${extra}</span></a>`;
   document.getElementById("nav").innerHTML = item("", "⌂", "Übersicht") + "<h4>Lektionen</h4>"
     + D.topics.map((t, i) => item(t.id, done(t) ? "✓" : i + 1, esc(t.title), `<div class="bar"><i style="width:${progress(t)}%"></i></div>`, done(t) ? "fin" : "")).join("")
-    + "<h4>Mehr</h4>" + item("kern", "★", "Die 5 Kernfragen") + item("quellen", "i", "Quellen & Hinweise");
+    + "<h4>Mehr</h4>" + item("merk", "🔖", "Lesezeichen", saved().length ? ` <span class="mut">${saved().length}</span>` : "") + item("kern", "★", "Die 5 Kernfragen") + item("quellen", "i", "Quellen & Hinweise");
   const who = document.getElementById("who");
   who.textContent = !WEBSYNC ? "" : session ? session.email.slice(0, 1) : "Anmelden";
   who.className = session ? "in" : ""; who.title = session ? session.email : "";
@@ -623,7 +629,7 @@ function lesson(t) {
   app.querySelectorAll("[data-open]").forEach(a => a.oninput = () => { s.open[a.dataset.open] = a.value; save(); status(); });
   document.getElementById("self").onchange = e => { s.self = e.target.checked; save(); status(); };
   document.getElementById("f").onsubmit = e => { e.preventDefault(); grade(); };
-  document.getElementById("reset").onclick = () => { s.pick = {}; s.score = null; save(); lesson(t); paint(); document.getElementById("quiz").scrollIntoView(); };
+  document.getElementById("reset").onclick = () => { s.pick = {}; s.score = null; save(); lesson(t); glossify(); paint(); document.getElementById("quiz").scrollIntoView(); };
   app.querySelectorAll("[data-go]").forEach(c => c.onclick = () => document.getElementById(c.dataset.go).scrollIntoView({behavior: "smooth"}));
   status();
 }
@@ -655,11 +661,11 @@ function quellen() {
   document.getElementById("mexp").onclick = () => { box.value = JSON.stringify(M); box.select(); navigator.clipboard.writeText(box.value).then(() => msg.textContent = "Kopiert.", () => msg.textContent = "Bitte den markierten Text selbst kopieren."); };
   document.getElementById("mimp").onclick = () => {
     try {
-      const data = JSON.parse(box.value), ids = ["kern", ...D.topics.map(t => t.id)];
+      const data = JSON.parse(box.value), ids = ["kern", "merk", ...D.topics.map(t => t.id)];
       for (const [id, f] of Object.entries(data)) {
         if (!ids.includes(id)) continue;
         const m = M[id] || (M[id] = {});
-        for (const [k, e] of Object.entries(f)) if (/^(note|self|score|(read|pick|open|qn)_\d+|(chk|app)_\d+_\d+|hl_\w+)$/.test(k) && Array.isArray(e) && newer(e, m[k])) m[k] = e;
+        for (const [k, e] of Object.entries(f)) if (/^(note|self|score|(read|pick|open|qn)_\d+|(chk|app)_\d+_\d+|bm_[a-z]+|hl_\w+)$/.test(k) && Array.isArray(e) && newer(e, m[k])) m[k] = e;
         Object.assign(st(id), unflatten(m));
       }
       persist(); schedule(); msg.textContent = "Übernommen.";
@@ -667,9 +673,67 @@ function quellen() {
   };
 }
 
+/* ---------- Wörter erklären und als Lesezeichen merken ---------- */
+const saved = () => D.words.filter(w => st("merk").bm[w.id]);
+const termRe = new RegExp("(?<![A-Za-zÄÖÜäöüß])(?:" + D.words.map(w => "(" + w.re.replace(/\((?!\?)/g, "(?:") + ")").join("|") + ")(?![A-Za-zÄÖÜäöüß])", "g");
+/* unterstreicht je Abschnitt das erste Vorkommen eines Wortes; der Text selbst bleibt unverändert */
+function glossify() {
+  app.querySelectorAll("details[data-k], .card:not(fieldset):not(details)").forEach(box => {
+    const seen = new Set(), walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
+    let n; while ((n = walk.nextNode())) if (n.parentElement.closest("blockquote span, .ans span, .apply label") && !n.parentElement.closest(".term")) nodes.push(n);
+    nodes.forEach(node => {
+      const hits = [...node.textContent.matchAll(termRe)].map(m => ({at: m.index, len: m[0].length, w: D.words[m.slice(1).findIndex(Boolean)]})).filter(h => !seen.has(h.w.id) && seen.add(h.w.id));
+      hits.reverse().forEach(h => {
+        const mid = node.splitText(h.at); mid.splitText(h.len);
+        const el = document.createElement("span"); el.className = "term"; el.dataset.term = h.w.id; el.tabIndex = 0; el.setAttribute("role", "button");
+        mid.replaceWith(el); el.append(mid);
+      });
+    });
+  });
+}
+const explain = w => `<p>${esc(w.a)} <span class="mut">(keine Bibelworte)</span></p><p>Die Bibel: <b>„${esc(w.x)}“</b></p>${verse(w.p)}`;
+const bmButton = w => `<button type="button" class="ghost bm" data-bm="${w.id}" aria-pressed="${!!st("merk").bm[w.id]}">${st("merk").bm[w.id] ? "🔖 Gemerkt" : "🔖 Merken"}</button>`;
+const pop = document.getElementById("pop");
+let popTimer = 0;
+function hidePop() { pop.hidden = true; }
+function showPop(el) {
+  const w = D.words.find(x => x.id === el.dataset.term);
+  clearTimeout(popTimer);
+  pop.innerHTML = `<div class="pophead"><b>${esc(w.t)}</b><button type="button" class="icon" data-close aria-label="Schließen">×</button></div>${explain(w)}${bmButton(w)}`;
+  pop.hidden = false;
+  const r = el.getBoundingClientRect(), W = pop.offsetWidth, H = pop.offsetHeight;
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - W - 8)) + "px";
+  pop.style.top = (r.bottom + H + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - H - 6)) + "px";
+}
+const later = () => { clearTimeout(popTimer); popTimer = setTimeout(hidePop, 350); };
+app.addEventListener("pointerover", e => { const el = e.target.closest(".term"); if (el && e.pointerType === "mouse" && !e.buttons && getSelection().isCollapsed) { clearTimeout(popTimer); popTimer = setTimeout(() => showPop(el), 200); } });
+app.addEventListener("pointerout", e => { if (e.target.closest(".term") && e.pointerType === "mouse") later(); });
+pop.addEventListener("pointerenter", () => clearTimeout(popTimer));
+pop.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") later(); });
+document.addEventListener("click", e => {
+  const el = e.target.closest(".term"), bm = e.target.closest("[data-bm]");
+  if (bm) {
+    const s = st("merk"), id = bm.dataset.bm; s.bm[id] = !s.bm[id]; save();
+    document.querySelectorAll(`[data-bm="${id}"]`).forEach(x => { x.setAttribute("aria-pressed", s.bm[id]); x.textContent = s.bm[id] ? "🔖 Gemerkt" : "🔖 Merken"; });
+    if (location.hash === "#merk" && !pop.contains(bm)) merk();
+  } else if (el) { if (getSelection().isCollapsed) showPop(el); }
+  else if (e.target.closest("[data-close]") || !pop.contains(e.target)) hidePop();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") hidePop(); if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("term")) { e.preventDefault(); showPop(e.target); } });
+addEventListener("scroll", () => { if (!pop.matches(":hover")) hidePop(); }, {passive: true});
+
+function merk() {
+  const list = saved(), card = w => `<div class="card"><h3>${esc(w.t)}</h3>${explain(w)}${bmButton(w)}</div>`;
+  app.innerHTML = `<h1>Meine Lesezeichen</h1>
+  <p class="mut">Unterstrichene Wörter in den Lektionen kannst du mit der Maus berühren oder antippen und dort merken.</p>
+  ${list.length ? list.map(card).join("") : `<div class="card">Noch nichts gemerkt.</div>`}
+  <h2>Weitere Wörter</h2>${D.words.filter(w => !list.includes(w)).map(w => `<details class="card"><summary>${esc(w.t)}</summary><div>${explain(w)}<p>${bmButton(w)}</p></div></details>`).join("")}`;
+}
+
 function route() {
   const h = location.hash.slice(1), t = D.topics.find(x => x.id === h);
-  t ? lesson(t) : h === "kern" ? kern() : h === "quellen" ? quellen() : home();
+  t ? lesson(t) : h === "kern" ? kern() : h === "quellen" ? quellen() : h === "merk" ? merk() : home();
+  hidePop(); if (t || h === "kern") glossify();
   setPage(t ? t.id : h === "kern" ? "kern" : null);
   renderNav(); document.body.classList.remove("menu");
   scrollTo(0, 0);

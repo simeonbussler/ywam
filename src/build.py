@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from content import TOPICS, CORE
 from check import CHECK
 from apply import APPLY
+from words import WORDS
 
 here = Path(__file__).parent
 if not (here/"schlachter.json").exists():
@@ -95,7 +96,13 @@ for t in TOPICS:
     topics.append(dict(id=t["id"], title=t["title"], questions=qs, pods=[episode(*p) for p in t["pods"]], quiz=quiz, open=t["open"], check=checks(t)))
 core = [dict(q=q, p=passage(r), topic=i) for q, r, i in CORE]
 
-data = json.dumps(dict(topics=topics, core=core), ensure_ascii=False).replace("</", "<\\/")
+words = []
+for wid, term, pattern, text, ref, phrase in WORDS:
+    p = passage(ref)
+    assert phrase in " ".join(v[1] for v in p["v"]), f"Ausschnitt steht nicht in {ref}: {phrase}"
+    words.append(dict(id=wid, t=term, re=pattern, a=text, x=phrase, p=p))
+
+data = json.dumps(dict(topics=topics, core=core, words=words), ensure_ascii=False).replace("</", "<\\/")
 page = (here/"template.html").read_text().replace("/*DATA*/null", data).replace("/*CONFIG*/null", (here/"config.json").read_text().strip())
 out = Path(sys.argv[1]); out.write_text(page)
 print(f"{sum(len(t['questions']) for t in topics)} Fragen, {len(used)} Videos geprüft, {sum(len(t['pods']) for t in topics)} Podcastfolgen, {len(page)//1024} KB")
