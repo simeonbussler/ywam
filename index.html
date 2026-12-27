@@ -7,61 +7,145 @@
 <title>YWAM DTS Lernplattform</title>
 <meta name="claude:search" content="Deutsche Lernplattform zu den Themen einer YWAM-Jüngerschaftsschule: Fragen mit Bibelstellen, verlinkten Videos und Podcasts und einem Selbsttest je Lektion. Acht Lektionen und fünf Kernfragen, Fortschritt bleibt im Browser.">
 <style>
-:root{--bg:#f7f4ee;--card:#fff;--ink:#22201c;--mut:#6d675d;--line:#e4ded2;--acc:#2f6f62;--soft:#e9f1ee;--jes:#a3302a;--ok:#1f7a3f;--no:#a3302a}
-@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#201f1c;--ink:#ece8df;--mut:#a39d91;--line:#35322c;--acc:#6fc2ae;--soft:#1f2d29;--jes:#ff8a80;--ok:#6fd392;--no:#ff8a80}}
-:root[data-theme="light"]{--bg:#f7f4ee;--card:#fff;--ink:#22201c;--mut:#6d675d;--line:#e4ded2;--acc:#2f6f62;--soft:#e9f1ee;--jes:#a3302a;--ok:#1f7a3f;--no:#a3302a}
-:root[data-theme="dark"]{--bg:#161513;--card:#201f1c;--ink:#ece8df;--mut:#a39d91;--line:#35322c;--acc:#6fc2ae;--soft:#1f2d29;--jes:#ff8a80;--ok:#6fd392;--no:#ff8a80}
+:root{--bg:#0f0f0f;--card:#181818;--raise:#272727;--ink:#f1f1f1;--mut:#aaa;--line:#2e2e2e;--acc:#3ea6ff;--red:#ff0033;--soft:#1c2733;--jes:#ff8a80;--ok:#5fd68a;--no:#ff8a80;--top:56px;--left:240px;--right:340px;color-scheme:dark}
+:root[data-theme="light"]{--bg:#fff;--card:#f7f7f7;--raise:#ececec;--ink:#0f0f0f;--mut:#606060;--line:#e2e2e2;--acc:#065fd4;--soft:#e8f1fc;--jes:#b3261e;--ok:#17803a;--no:#b3261e;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:1.6rem;line-height:1.25;margin:.4em 0}h2{font-size:1.2rem;margin:1.6em 0 .5em}h3{font-size:1rem;margin:1.2em 0 .4em}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--acc)}
-.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}
-.mut{color:var(--mut);font-size:.88rem}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-details.card summary{cursor:pointer;font-weight:600}
-.ans{background:var(--soft);border-radius:8px;padding:10px 12px;margin:10px 0}
-blockquote{margin:12px 0;padding:2px 0 2px 12px;border-left:3px solid var(--line);font-family:Georgia,serif}
+h1{font-size:1.5rem;line-height:1.25;margin:.2em 0 .4em}h2{font-size:1.2rem;margin:1.8em 0 .6em;scroll-margin-top:120px}h3{font-size:.95rem;margin:1.4em 0 .5em}
+button{font:500 .93rem/1.2 inherit;font-family:inherit;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:10px 18px;cursor:pointer}
+button.ghost{background:var(--raise);color:var(--ink);border:0}
+button.icon{background:none;color:var(--ink);width:40px;height:40px;padding:0;font-size:1.25rem;border-radius:50%}
+button.icon:hover{background:var(--raise)}
+
+#top{position:fixed;z-index:40;inset:0 0 auto 0;height:var(--top);display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:700;font-size:1.1rem;letter-spacing:-.02em;white-space:nowrap}
+.brand i{display:grid;place-items:center;width:32px;height:23px;border-radius:7px;background:var(--red);color:#fff;font-style:normal;font-size:.7rem}
+.spacer{flex:1}
+#who{color:var(--ink);text-decoration:none;font-size:.9rem;font-weight:500;background:var(--raise);border-radius:999px;padding:5px 14px;white-space:nowrap}
+#who.in{width:34px;height:34px;padding:0;display:grid;place-items:center;background:#7b4dff;color:#fff;text-transform:uppercase}
+#who:empty{display:none}
+#burger{display:none}
+
+#nav{position:fixed;z-index:35;top:var(--top);bottom:0;left:0;width:var(--left);overflow-y:auto;background:var(--bg);padding:10px 10px 40px}
+#nav a{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:.9rem;line-height:1.3}
+#nav a:hover{background:var(--card)}
+#nav a.on{background:var(--raise);font-weight:600}
+#nav a b{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--raise);font-size:.8rem}
+#nav a.on b{background:var(--red);color:#fff}
+#nav a.fin b{background:var(--ok);color:#000}
+#nav a span{flex:1;min-width:0}
+#nav a .bar{margin-top:5px}
+#nav h4{margin:16px 10px 6px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+#veil{display:none;position:fixed;z-index:34;inset:var(--top) 0 0 0;background:#0009}
+
+main{margin:var(--top) 0 0 var(--left);padding:22px 24px 90px}
+main>*{max-width:900px;margin-left:auto;margin-right:auto}
+main>.grid,main>.hero,main>.head{max-width:1200px}
+body.notes main>*{max-width:900px}
+
+.card{display:block;background:var(--card);border:0;border-radius:14px;padding:14px 16px;margin:12px auto;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.mut{color:var(--mut);font-size:.86rem}
+.bar{height:4px;background:#8884;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--red)}
+
+.hero,.head{position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(120deg,#2b1055,#7a1232 60%,#b3261e);color:#fff;padding:28px 26px;margin-bottom:18px}
+.hero img.bg,.head img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.22;filter:saturate(.8)}
+.hero>*:not(.bg),.head>*:not(.bg){position:relative}
+.hero h1,.head h1{font-size:clamp(1.6rem,3.4vw,2.4rem);font-weight:800;letter-spacing:-.02em}
+.hero p,.head p{margin:.2em 0 1em;opacity:.9}
+.hero .btn{display:inline-block;background:#fff;color:#111;border-radius:999px;padding:9px 20px;font-weight:600;text-decoration:none}
+.head .bar{max-width:320px;background:#fff4}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px 16px;margin-top:14px}
+.tile{color:var(--ink);text-decoration:none;display:block}
+.thumb{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#31204f,#5a1530);color:#fff;padding:0}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.tile:hover img,.thumb:hover img{transform:scale(1.04)}
+.badge{position:absolute;right:6px;bottom:8px;background:#000c;color:#fff;border-radius:5px;padding:1px 6px;font-size:.75rem;font-weight:600}
+.thumb .bar{position:absolute;left:0;right:0;bottom:0;border-radius:0}
+.num{position:absolute;left:10px;top:4px;font-size:2.4rem;font-weight:800;text-shadow:0 2px 12px #000}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:32px;border-radius:9px;background:#000a;display:grid;place-items:center}
+.thumb:hover .play{background:var(--red)}
+.tile strong{display:block;margin-top:10px;line-height:1.35}
+
+.chips{position:sticky;top:var(--top);z-index:10;display:flex;gap:8px;overflow-x:auto;padding:10px 0;background:var(--bg)}
+.chips button{flex:none;border-radius:9px;padding:7px 14px;background:var(--raise);color:var(--ink)}
+.chips button:hover{background:var(--ink);color:var(--bg)}
+
+details.card{padding:0}
+details.card summary{cursor:pointer;font-weight:600;padding:16px 18px;list-style:none;display:flex;gap:12px;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"⌄";margin-left:auto;color:var(--mut);font-size:1.2rem}
+details[open].card summary::after{content:"⌃"}
+details.card>*:not(summary){margin-left:18px;margin-right:18px}
+details.card>p:last-child{padding-bottom:16px}
+.ans{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:10px;margin-bottom:10px}
+blockquote{margin:12px 0;padding:2px 0 2px 14px;border-left:3px solid var(--line);font-family:Georgia,serif;font-size:1.03rem}
 blockquote.j{border-color:var(--jes)}
-blockquote cite{display:block;font:600 .85rem system-ui,sans-serif;font-style:normal;color:var(--mut)}
+blockquote cite{display:block;font:600 .82rem Roboto,system-ui,sans-serif;color:var(--mut)}
 blockquote.j cite{color:var(--jes)}
 sup{color:var(--mut);margin-right:2px}
-.note{font-size:.88rem;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:8px 10px}
-input[type=email],input[type=password]{display:block;width:100%;margin:6px 0;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
-label.opt{display:block;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
+.note{font-size:.86rem;color:var(--mut);border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+
+.media{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;align-items:start;margin-bottom:14px}
+.media.playing{grid-template-columns:minmax(0,1fr)}
+.media a{color:var(--ink);text-decoration:none;font-weight:600;line-height:1.35;display:block}
+.media button.thumb{border-radius:10px}
+audio{display:block;width:100%;margin-top:10px}
+iframe.yt{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+iframe.sp{display:block;width:100%;height:152px;border:0;border-radius:12px;margin:8px 0}
+
+input[type=email],input[type=password]{display:block;width:100%;margin:8px 0;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+fieldset.card{border:0}
+label.opt{display:block;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:8px 0;cursor:pointer}
+label.opt:hover{background:var(--raise)}
 label.ok{border-color:var(--ok);color:var(--ok);font-weight:600}label.no{border-color:var(--no);color:var(--no)}
-textarea{width:100%;min-height:96px;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
-button{font:inherit;background:var(--acc);color:var(--bg);border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
-button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+textarea{width:100%;min-height:96px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-mark{background:rgba(255,214,0,.45);color:inherit;border-radius:3px;cursor:pointer}
-mark.g{background:rgba(60,200,100,.35)}mark.b{background:rgba(70,150,255,.33)}
-#side{display:none;position:fixed;z-index:20;top:0;right:0;bottom:0;width:min(360px,92vw);overflow-y:auto;background:var(--card);border-left:1px solid var(--line);padding:16px 16px calc(90px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+mark{background:rgba(255,214,0,.42);color:inherit;border-radius:3px;cursor:pointer}
+mark.g{background:rgba(60,200,100,.35)}mark.b{background:rgba(70,150,255,.38)}
+
+#side{display:none;position:fixed;z-index:36;top:var(--top);right:0;bottom:0;width:min(var(--right),92vw);overflow-y:auto;background:var(--bg);border-left:1px solid var(--line);padding:16px 14px calc(90px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
 body.notes #side.open{display:block}
-#side h2{margin:0 0 8px}
-#side .item{border-top:1px solid var(--line);padding:10px 0}
-#side .quote{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-left:4px solid rgba(255,214,0,.9);border-radius:0;padding:0 0 0 8px;font-size:.92rem}
+#side h2{margin:0 0 10px;font-size:1.05rem}
+#side h3{margin-top:1.2em}
+#side .item{background:var(--card);border-radius:12px;padding:10px 12px;margin:8px 0}
+#side .quote{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-left:4px solid rgba(255,214,0,.9);border-radius:0;padding:0 0 0 8px;font:inherit;font-size:.9rem}
 #side .quote.g{border-color:rgb(60,200,100)}#side .quote.b{border-color:rgb(70,150,255)}
-#side textarea{min-height:56px;margin:6px 0;font-size:.95rem}
-#side .small{font-size:.85rem;padding:4px 10px}
-#fab{display:none;position:fixed;z-index:25;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 2px 10px #0005}
+#side textarea{min-height:60px;margin:6px 0;font-size:.93rem}
+#side #pnote{min-height:130px}
+#side .small{font-size:.82rem;padding:5px 12px}
+#fab{display:none;position:fixed;z-index:37;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 2px 12px #0008}
 body.notes #fab{display:block}
-#tool{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;box-shadow:0 4px 18px #0006;white-space:nowrap}
+#tool{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:var(--raise);border-radius:999px;padding:8px 16px;box-shadow:0 4px 20px #0008;white-space:nowrap}
 #tool[hidden]{display:none}
-#tool button{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid var(--line)}
+#tool button{width:34px;height:34px;padding:0;border-radius:50%}
+
+@media(max-width:899px){
+#burger{display:block}
+#nav{display:none;width:min(300px,86vw);border-right:1px solid var(--line)}
+body.menu #nav,body.menu #veil{display:block}
+main{margin-left:0;padding:14px 12px 90px}
+.hero,.head{padding:20px 18px}
+}
+@media(max-width:520px){
+.media{grid-template-columns:minmax(0,1fr)}
+.brand span{font-size:1rem}
+}
 @media(min-width:1100px){
-body.notes #side,body.notes #side.open{display:block;width:360px}
-body.notes main{margin-left:max(0px,calc((100% - 360px - 760px)/2));margin-right:360px}
+body.notes #side,body.notes #side.open{display:block;width:var(--right)}
+body.notes main{margin-right:var(--right)}
 body.notes #fab{display:none}
 }
- audio{display:block;width:100%;margin-top:8px}
-iframe.yt{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;margin:8px 0}
-iframe.sp{display:block;width:100%;height:152px;border:0;border-radius:12px;margin:8px 0}
-.media{margin-bottom:12px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 </head>
 <body>
+<header id="top"><button type="button" class="icon" id="burger" aria-label="Lektionen anzeigen">☰</button>
+<a class="brand" href="#"><i>▶</i><span>YWAM DTS</span></a><span class="spacer"></span>
+<button type="button" class="icon" id="theme" aria-label="Hell oder dunkel">◐</button><a id="who" href="#"></a></header>
+<nav id="nav" aria-label="Lektionen"></nav><div id="veil"></div>
 <main id="app"><p style="padding:20px">Die Lernplattform wird geladen … Bleibt dieser Satz stehen, schick bitte einen Screenshot davon.</p></main>
 <aside id="side" aria-label="Notizen"></aside>
 <button id="fab" type="button">📝 Notizen</button>
@@ -116,7 +200,7 @@ function stamp(time) {
   }
 }
 stamp(1); persist();   // Daten aus früheren Versionen übernehmen
-const save = () => { stamp(Date.now()); persist(); schedule(); };
+const save = () => { stamp(Date.now()); persist(); schedule(); renderNav(); };
 
 let coll = null, remote = {}, timer = 0, busy = false, stale = false, syncText = "Gespeichert nur in diesem Browser.";
 const showSync = t => { syncText = t || syncText; document.querySelectorAll(".sync").forEach(e => e.textContent = syncText); };
@@ -271,7 +355,15 @@ const verse = (p, h) => `<blockquote class="${p.j ? "j" : ""}"><cite>${esc(p.ref
 // Die Claude-Seite blockiert fremde Player. Dort bleiben es Links; auf einer normalen Website wird direkt abgespielt.
 const PLAYER = !window.claude, WEB = PLAYER && location.protocol.startsWith("http");
 const frame = (src, title, cls) => `<button type="button" class="ghost" data-frame="${esc(src)}" data-title="${esc(title)}" data-cls="${cls}">▶ ${cls === "yt" ? "Hier ansehen" : "Im Spotify-Player öffnen"}</button>`;
-const video = v => `<div class="media">▶ ${link("https://www.youtube.com/watch?v=" + v.id, esc(v.t))}<div class="mut">${esc(v.c)} · ${esc(v.l)} · ${esc(v.n)} Aufrufe</div>${WEB && !v.noembed ? frame("https://www.youtube-nocookie.com/embed/" + v.id + "?autoplay=1&playsinline=1", v.t, "yt") : ""}</div>`;
+const img = (id, cls) => id ? `<img ${cls ? `class="${cls}" ` : ""}loading="lazy" alt="" src="https://i.ytimg.com/vi/${esc(id)}/${cls ? "hqdefault" : "mqdefault"}.jpg">` : "";
+document.addEventListener("error", e => { if (e.target.tagName === "IMG") e.target.remove(); }, true);   // ohne Bild bleibt der Farbverlauf
+const video = v => {
+  const inner = `${img(v.id)}<span class="play">▶</span><span class="badge">${esc(v.l)}</span>`, url = "https://www.youtube.com/watch?v=" + v.id;
+  const thumb = WEB && !v.noembed
+    ? `<button type="button" class="thumb" data-frame="${esc("https://www.youtube-nocookie.com/embed/" + v.id + "?autoplay=1&playsinline=1")}" data-title="${esc(v.t)}" data-cls="yt" aria-label="Abspielen: ${esc(v.t)}">${inner}</button>`
+    : `<a class="thumb" href="${url}" target="_blank" rel="noopener" aria-label="Auf YouTube ansehen: ${esc(v.t)}">${inner}</a>`;
+  return `<div class="media">${thumb}<div>${link(url, esc(v.t))}<div class="mut">${esc(v.c)}<br>${esc(v.n)} Aufrufe</div></div></div>`;
+};
 const player = p => {
   if (!PLAYER) return "";
   const id = (p.url.match(/open\.spotify\.com\/episode\/(\w+)/) || [])[1];
@@ -282,6 +374,7 @@ document.addEventListener("click", e => {
   const f = document.createElement("iframe");
   f.src = b.dataset.frame; f.title = b.dataset.title; f.className = b.dataset.cls;
   f.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture"; f.referrerPolicy = "strict-origin-when-cross-origin";
+  const media = b.closest(".media"); if (media) media.classList.add("playing");
   b.replaceWith(f);
 });
 // immer nur eine Folge gleichzeitig
@@ -397,31 +490,43 @@ side.addEventListener("click", e => {
     m.scrollIntoView({block: "center"});
   }
 });
-const notesText = (id) => { const s = st(id), out = []; if (s.note) out.push("Notiz: " + s.note); (s.hl || []).forEach(h => out.push("„" + h.parts.map(p => p.text).join(" ") + "“ (" + label(h, id) + ")" + (h.note ? "\n→ " + h.note : ""))); return out.length ? "\n\n" + out.join("\n\n") : ""; };
+
+const firstVid = t => (t.questions.flatMap(q => q.vids)[0] || {}).id;
+const progress = t => done(t) ? 100 : Math.round(Object.values(st(t.id).read).filter(Boolean).length / t.questions.length * 90);
+function renderNav() {
+  const now = location.hash.slice(1), item = (h, mark, label, extra = "", cls = "") => `<a href="#${h}" class="${now === h ? "on " : ""}${cls}" ${now === h ? 'aria-current="page"' : ""}><b>${mark}</b><span>${label}${extra}</span></a>`;
+  document.getElementById("nav").innerHTML = item("", "⌂", "Übersicht") + "<h4>Lektionen</h4>"
+    + D.topics.map((t, i) => item(t.id, done(t) ? "✓" : i + 1, esc(t.title), `<div class="bar"><i style="width:${progress(t)}%"></i></div>`, done(t) ? "fin" : "")).join("")
+    + "<h4>Mehr</h4>" + item("kern", "★", "Die 5 Kernfragen") + item("quellen", "i", "Quellen & Hinweise");
+  const who = document.getElementById("who");
+  who.textContent = !WEBSYNC ? "" : session ? session.email.slice(0, 1) : "Anmelden";
+  who.className = session ? "in" : ""; who.title = session ? session.email : "";
+}
 
 function home() {
-  const n = D.topics.filter(done).length;
-  app.innerHTML = `<h1>YWAM DTS Lernplattform</h1>
+  const n = D.topics.filter(done).length, next = D.topics.find(t => !done(t)) || D.topics[0];
+  app.innerHTML = `<div class="hero">${img(firstVid(next), "bg")}<h1>YWAM DTS Lernplattform</h1>
   <p>Zuerst die Bibel, dann Videos und Podcasts, dann der Selbsttest.</p>
-  <div class="note">${link("https://www.bibleserver.com/SLT/Apostelgeschichte17", "Apostelgeschichte 17,11")}: Prüfe alles an der Schrift, auch jedes Video und die Kurzantworten hier. Die Bibeltexte sind wörtlich (Schlachter 1951). <span style="color:var(--jes)">Rot markiert</span> = Stelle mit Worten Jesu, sie stehen immer zuerst.</div>
+  <a class="btn" href="#${next.id}">▶ Weiterlernen: ${esc(next.title)}</a></div>
   ${account()}<p class="mut sync" role="status">${esc(syncText)}</p>
-  <h2>Lektionen</h2><div class="mut">${n} von ${D.topics.length} abgeschlossen</div><div class="bar"><i style="width:${n / D.topics.length * 100}%"></i></div>
-  ${D.topics.map((t, i) => { const r = Object.values(st(t.id).read).filter(Boolean).length; return `<a class="card" href="#${t.id}"><b>${i + 1}. ${esc(t.title)}</b> ${done(t) ? "✅" : ""}<div class="mut">${r}/${t.questions.length} Fragen durchgearbeitet · Test: ${st(t.id).score === null ? "offen" : st(t.id).score + "/" + t.quiz.length}</div></a>`; }).join("")}
-  <a class="card" href="#kern"><b>Die 5 Kernfragen der DTS</b><div class="mut">Abschlussreflexion</div></a>
-  <a class="card" href="#quellen"><b>Quellen & Hinweise</b></a>`;
+  <div class="grid">${D.topics.map((t, i) => { const r = Object.values(st(t.id).read).filter(Boolean).length; return `<a class="tile" href="#${t.id}"><span class="thumb">${img(firstVid(t))}<span class="num">${i + 1}</span><span class="badge">${t.questions.length} Fragen</span><span class="bar"><i style="width:${progress(t)}%"></i></span></span><strong>${esc(t.title)} ${done(t) ? "✅" : ""}</strong><span class="mut">${r}/${t.questions.length} durchgearbeitet · Test: ${st(t.id).score === null ? "offen" : st(t.id).score + "/" + t.quiz.length}</span></a>`; }).join("")}</div>
+  <p class="mut">${n} von ${D.topics.length} abgeschlossen</p>
+  <div class="note">${link("https://www.bibleserver.com/SLT/Apostelgeschichte17", "Apostelgeschichte 17,11")}: Prüfe alles an der Schrift, auch jedes Video und die Kurzantworten hier. Die Bibeltexte sind wörtlich (Schlachter 1951). <span style="color:var(--jes)">Rot markiert</span> = Stelle mit Worten Jesu, sie stehen immer zuerst.</div>`;
 }
 
 function lesson(t) {
   const s = st(t.id), i = D.topics.indexOf(t);
-  app.innerHTML = `<p><a href="#">← Übersicht</a></p><h1>${i + 1}. ${esc(t.title)}</h1>
-  <div class="tabs"><a href="#${t.id}" data-go="quiz">Zum Selbsttest ↓</a></div>
+  app.innerHTML = `<div class="head">${img(firstVid(t), "bg")}<h1>${esc(t.title)}</h1>
+  <p>Lektion ${i + 1} von ${D.topics.length} · ${t.questions.length} Fragen · ${t.pods.length} Podcasts</p><div class="bar"><i style="width:${progress(t)}%"></i></div></div>
+  <div class="chips"><button type="button" data-go="fragen">Fragen</button><button type="button" data-go="pods">Podcasts</button><button type="button" data-go="quiz">Selbsttest</button></div>
+  <div id="fragen"></div>
   ${t.questions.map((q, k) => `<details class="card" data-k="${k}"><summary>${esc(q.q)} ${s.read[k] ? "✓" : ""}</summary>
     <h3>Was die Bibel sagt</h3>${q.p.map(p => verse(p, k + "|" + p.ref)).join("")}
     <div class="ans"><b>Kurz zusammengefasst</b> <span class="mut">(keine Bibelworte)</span><br><span data-h="${k}|kurz">${esc(q.a)}</span></div>
     ${q.note ? `<p class="note">${esc(q.note)}</p>` : ""}
     <h3>Zum Anschauen</h3>${q.vids.map(video).join("")}
     <p><label><input type="checkbox" data-read="${k}" ${s.read[k] ? "checked" : ""}> Gelesen und durchdacht</label></p></details>`).join("")}
-  <h2>Podcasts zum Thema</h2>
+  <h2 id="pods">Podcasts zum Thema</h2>
   ${t.pods.map(p => `<div class="card">🎧 <b>${esc(p.t)}</b><div class="mut">${esc(p.show)}${p.lang === "en" ? " · Englisch" : ""}</div>
     ${p.url ? link(p.url, "Folge auf Spotify") : link(p.search, "Folge auf Spotify suchen") + (p.page ? " · " + link(p.page, "Folge direkt anhören") : "")}${p.showUrl ? " · " + link(p.showUrl, "Zur Sendung") : ""}${player(p)}</div>`).join("")}
   <h2 id="quiz">Selbsttest</h2><p class="mut">Bestanden ab ${Math.ceil(t.quiz.length * .8)}/${t.quiz.length} richtigen Kreuzen, plus alle freien Antworten und dein ehrliches Häkchen.</p>
@@ -453,7 +558,7 @@ function lesson(t) {
   document.getElementById("self").onchange = e => { s.self = e.target.checked; save(); status(); };
   document.getElementById("f").onsubmit = e => { e.preventDefault(); grade(); };
   document.getElementById("reset").onclick = () => { s.pick = {}; s.score = null; save(); lesson(t); paint(); document.getElementById("quiz").scrollIntoView(); };
-  app.querySelector("[data-go]").onclick = e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView(); };
+  app.querySelectorAll("[data-go]").forEach(c => c.onclick = () => document.getElementById(c.dataset.go).scrollIntoView({behavior: "smooth"}));
   status();
 }
 
@@ -466,7 +571,7 @@ function kern() {
   app.querySelectorAll("[data-open]").forEach(a => a.oninput = () => { s.open[a.dataset.open] = a.value; save(); });
   document.getElementById("exp").onclick = () => {
     const o = document.getElementById("out"); o.hidden = false;
-    o.value = D.topics.map(t => "== " + t.title + " ==\n" + t.open.map((q, k) => q + "\n" + (st(t.id).open[k] || "–")).join("\n\n") + notesText(t.id)).join("\n\n") + "\n\n== Kernfragen ==\n" + D.core.map((c, k) => c.q + "\n" + (s.open[k] || "–")).join("\n\n") + notesText("kern");
+    o.value = D.topics.map(t => "== " + t.title + " ==\n" + t.open.map((q, k) => q + "\n" + (st(t.id).open[k] || "–")).join("\n\n")).join("\n\n") + "\n\n== Kernfragen ==\n" + D.core.map((c, k) => c.q + "\n" + (s.open[k] || "–")).join("\n\n");
     o.select();
   };
 }
@@ -500,9 +605,16 @@ function route() {
   const h = location.hash.slice(1), t = D.topics.find(x => x.id === h);
   t ? lesson(t) : h === "kern" ? kern() : h === "quellen" ? quellen() : home();
   setPage(t ? t.id : h === "kern" ? "kern" : null);
+  renderNav(); document.body.classList.remove("menu");
   scrollTo(0, 0);
 }
 if (!window.claude && location.protocol.startsWith("http") && navigator.serviceWorker) navigator.serviceWorker.register("sw.js", {scope: "./"}).catch(() => {});
+const root = document.documentElement;
+try { const th = localStorage.getItem(KEY + "-theme"); if (th) root.dataset.theme = th; } catch (e) {}
+document.getElementById("theme").onclick = () => { root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light"; try { localStorage.setItem(KEY + "-theme", root.dataset.theme); } catch (e) {} };
+document.getElementById("burger").onclick = () => document.body.classList.toggle("menu");
+document.getElementById("veil").onclick = () => document.body.classList.remove("menu");
+document.getElementById("nav").onclick = e => { if (e.target.closest("a")) document.body.classList.remove("menu"); };
 addEventListener("hashchange", route);
 route();
 connect().catch(() => showSync("Gespeichert nur in diesem Browser."));
