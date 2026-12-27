@@ -103,6 +103,14 @@ label.opt:hover{background:var(--raise)}
 label.ok{border-color:var(--ok);color:var(--ok);font-weight:600}label.no{border-color:var(--no);color:var(--no)}
 textarea{width:100%;min-height:96px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+details .tick{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--raise);color:transparent;font-size:.75rem}
+details.read .tick{background:var(--ok);color:#000}
+details.read:not([open]){opacity:.7}
+.apply label{display:block;font-weight:500;margin-bottom:6px}.apply{margin-bottom:12px}.apply textarea{min-height:64px}
+.tabs.end{padding-bottom:16px}
+details:not(.read) .unread{display:none}
+@media(min-width:1100px){.notebtn{display:none}}
+#side .goto{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border-radius:10px;margin:6px 0}
 .point{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 button.ja[aria-pressed="true"]{background:var(--ok);color:#000}button.nein[aria-pressed="true"]{background:#ffb020;color:#000}
 mark{background:rgba(255,214,0,.42);color:inherit;border-radius:3px;cursor:pointer}
@@ -180,17 +188,17 @@ function flatten(s) {
   if (s.note) f.note = s.note;
   if (s.self) f.self = true;
   if (s.score !== null && s.score !== undefined) f.score = s.score;
-  for (const g of ["read", "pick", "open", "chk"]) for (const [k, v] of Object.entries(s[g] || {})) if (v !== false && v !== "") f[g + "_" + k] = v;
+  for (const g of ["read", "pick", "open", "chk", "app", "qn"]) for (const [k, v] of Object.entries(s[g] || {})) if (v !== false && v !== "") f[g + "_" + k] = v;
   (s.hl || []).forEach(h => f["hl_" + h.id] = h);
   return f;
 }
 function unflatten(f) {
-  const s = {read: {}, pick: {}, open: {}, chk: {}, self: false, score: null, note: "", hl: []};
+  const s = {read: {}, pick: {}, open: {}, chk: {}, app: {}, qn: {}, self: false, score: null, note: "", hl: []};
   Object.keys(f).sort().forEach(key => {
     const v = f[key][1], cut = key.indexOf("_"); if (v === null) return;
     if (cut < 0) s[key] = v;
     else if (key.startsWith("hl_")) s.hl.push(JSON.parse(JSON.stringify(v)));
-    else s[key.slice(0, cut)][key.slice(cut + 1)] = v;
+    else (s[key.slice(0, cut)] || (s[key.slice(0, cut)] = {}))[key.slice(cut + 1)] = v;
   });
   return s;
 }
@@ -245,10 +253,10 @@ function receive(docs) {
 function refresh() {
   if (!stale || /TEXTAREA/.test(document.activeElement.tagName) || !getSelection().isCollapsed) return;  // nie beim Tippen oder Markieren
   stale = false;
-  const open = [...app.querySelectorAll("details[open]")].map(d => d.dataset.k), y = scrollY, panel = side.classList.contains("open");
+  const open = [...app.querySelectorAll("details[open]")].map(d => d.dataset.k), y = scrollY, panel = side.classList.contains("open"), was = active;
   route();
   open.forEach(k => { const d = app.querySelector(`details[data-k="${k}"]`); if (d) d.open = true; });
-  toggle(panel); scrollTo(0, y);
+  activate(was); toggle(panel); scrollTo(0, y);
 }
 addEventListener("focusout", () => setTimeout(refresh, 200));
 /* ---------- Website: Anmeldung und Speicher über Supabase ---------- */
@@ -349,7 +357,7 @@ async function connect() {
     if (first) { showSync("☁️ In deinem Claude-Konto gespeichert."); schedule(100); }
   }, () => { coll = null; showSync("⚠️ Keine Verbindung zum Konto. Gespeichert in diesem Browser, lade die Seite neu."); });
 }
-const st = id => { const s = S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null}); if (!s.chk) s.chk = {}; return s; };
+const st = id => { const s = S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null}); for (const g of ["chk", "app", "qn"]) if (!s[g]) s[g] = {}; return s; };
 const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
@@ -431,22 +439,41 @@ function label(h, id = page) { const [k, ref] = h.parts[0].h.split("|"); const t
 
 const excerpt = h => { const t = h.parts.map(p => p.text).join(" "); return t.length > 180 ? t.slice(0, 180) + " …" : t; };
 
+let active = null;   // aufgeklappter Unterabschnitt, dessen Notizen rechts stehen
+const qOf = h => +h.parts[0].h.split("|")[0];
+const hlItem = (h, withTitle) => `<div class="item" data-item="${h.id}"><button type="button" class="quote ${h.c}" data-jump="${h.id}">${esc(excerpt(h))}</button>
+    <div class="mut">${esc(withTitle ? label(h) : h.parts[0].h.split("|")[1].replace("kurz", "Zusammenfassung"))}</div>
+    <textarea data-note="${h.id}" placeholder="Notiz zu dieser Stelle" aria-label="Notiz zu dieser Stelle">${esc(h.note)}</textarea>
+    <button type="button" class="ghost small" data-del="${h.id}">Markierung löschen</button></div>`;
+const hlList = (list, withTitle) => `<h3>Markierungen (${list.length})</h3>${list.length ? "" : `<p class="mut">Text mit dem Finger oder der Maus auswählen, dann unten eine Farbe antippen.</p>`}${list.map(h => hlItem(h, withTitle)).join("")}`;
+const general = (s, title) => `<label class="mut" for="pnote">${title}</label><textarea id="pnote">${esc(s.note)}</textarea>`;
+
 function renderSide() {
   if (!page) return;
-  const s = data();
-  side.innerHTML = `<h2>Meine Notizen</h2>
-  <label class="mut" for="pnote">Notiz zu dieser Seite</label><textarea id="pnote">${esc(s.note)}</textarea>
-  <h3>Markierungen (${s.hl.length})</h3>
-  ${s.hl.length ? "" : `<p class="mut">Text mit dem Finger oder der Maus auswählen, dann unten eine Farbe antippen.</p>`}
-  ${s.hl.map(h => `<div class="item" data-item="${h.id}"><button type="button" class="quote ${h.c}" data-jump="${h.id}">${esc(excerpt(h))}</button>
-    <div class="mut">${esc(label(h))}</div>
-    <textarea data-note="${h.id}" placeholder="Notiz zu dieser Stelle" aria-label="Notiz zu dieser Stelle">${esc(h.note)}</textarea>
-    <button type="button" class="ghost small" data-del="${h.id}">Markierung löschen</button></div>`).join("")}
-  <p class="mut sync" role="status">${esc(syncText)}</p>`;
+  const s = data(), t = D.topics.find(x => x.id === page);
+  let html;
+  if (!t) html = `<h2>Meine Notizen</h2>${general(s, "Notiz zu dieser Seite")}${hlList(s.hl, true)}`;
+  else if (active !== null) html = `<h2>Notizen zum Abschnitt</h2><p><b>${esc(t.questions[active].q)}</b></p>
+    <label class="mut" for="qnote">Deine Notiz</label><textarea id="qnote" data-qn="${active}">${esc(s.qn[active] || "")}</textarea>${hlList(s.hl.filter(h => qOf(h) === active), false)}`;
+  else {
+    const filled = t.questions.map((q, k) => ({q, k, n: s.hl.filter(h => qOf(h) === k).length + (s.qn[k] ? 1 : 0)})).filter(x => x.n);
+    html = `<h2>Meine Notizen</h2><p class="mut">Klapp einen Abschnitt auf. Jeder hat seine eigenen Notizen.</p>
+    ${filled.map(x => `<button type="button" class="ghost goto" data-open-q="${x.k}">${esc(x.q.q)} <span class="mut">${x.n}</span></button>`).join("")}
+    ${s.note ? general(s, "Frühere Notiz zur ganzen Lektion") : ""}`;
+  }
+  side.innerHTML = html + `<p class="mut sync" role="status">${esc(syncText)}</p>`;
 }
+function activate(k) { if (k === active) return; active = k; renderSide(); }
+app.addEventListener("click", e => {
+  const d = e.target.closest("details[data-k]"); if (!d || !D.topics.some(x => x.id === page) || e.target.closest("[data-finish]")) return;
+  const k = +d.dataset.k;
+  if (e.target.closest("summary")) setTimeout(() => { const open = app.querySelector("details[open]"); activate(d.open ? k : open ? +open.dataset.k : null); });
+  else activate(k);
+});
+app.addEventListener("focusin", e => { const d = e.target.closest("details[data-k]"); if (d && D.topics.some(x => x.id === page)) activate(+d.dataset.k); });
 
 function setPage(id) {
-  page = id; picked = []; tool.hidden = true; side.classList.remove("open");
+  page = id; active = null; picked = []; tool.hidden = true; side.classList.remove("open");
   document.body.classList.toggle("notes", !!id);
   fab.textContent = "📝 Notizen";
   if (id) { paint(); renderSide(); } else side.innerHTML = "";
@@ -464,10 +491,13 @@ tool.onclick = e => {
   const c = e.target.dataset.c, parts = selectionParts().length ? selectionParts() : picked;
   if (!c || !parts.length) return;
   data().hl.push({id: Date.now().toString(36), c, parts, note: ""});
-  save(); getSelection().removeAllRanges(); tool.hidden = true; picked = []; paint(); renderSide();
+  save(); getSelection().removeAllRanges(); tool.hidden = true; picked = []; paint();
+  if (D.topics.some(x => x.id === page)) active = +parts[0].h.split("|")[0];
+  renderSide();
 };
 app.addEventListener("click", e => {
   const m = e.target.closest("mark"); if (!m || !getSelection().isCollapsed) return;
+  const d = m.closest("details[data-k]"); if (d) activate(+d.dataset.k);
   toggle(true);
   const note = side.querySelector(`[data-note="${m.dataset.id}"]`);
   if (note) { note.scrollIntoView({block: "center"}); note.focus({preventScroll: true}); }
@@ -475,10 +505,13 @@ app.addEventListener("click", e => {
 side.addEventListener("input", e => {
   const s = data();
   if (e.target.id === "pnote") s.note = e.target.value;
+  else if (e.target.dataset.qn !== undefined) s.qn[e.target.dataset.qn] = e.target.value;
   else if (e.target.dataset.note) s.hl.find(h => h.id === e.target.dataset.note).note = e.target.value;
   save();
 });
 side.addEventListener("click", e => {
+  const go = e.target.closest("[data-open-q]");
+  if (go) { const d = app.querySelector(`details[data-k="${go.dataset.openQ}"]`); d.open = true; activate(+go.dataset.openQ); if (innerWidth < 1100) toggle(false); d.scrollIntoView(); return; }
   const del = e.target.dataset.del, jump = e.target.dataset.jump;
   if (del) {
     const s = data(), h = s.hl.find(x => x.id === del);
@@ -522,12 +555,13 @@ function lesson(t) {
   <p>Lektion ${i + 1} von ${D.topics.length} · ${t.questions.length} Fragen · ${t.pods.length} Podcasts</p><div class="bar"><i style="width:${progress(t)}%"></i></div></div>
   <div class="chips"><button type="button" data-go="fragen">Fragen</button><button type="button" data-go="pods">Podcasts</button><button type="button" data-go="quiz">Selbsttest</button></div>
   <div id="fragen"></div>
-  ${t.questions.map((q, k) => `<details class="card" data-k="${k}"><summary>${esc(q.q)} ${s.read[k] ? "✓" : ""}</summary>
+  ${t.questions.map((q, k) => `<details class="card${s.read[k] ? " read" : ""}" data-k="${k}"><summary><span class="tick">✓</span>${esc(q.q)}</summary>
     <h3>Was die Bibel sagt</h3>${q.p.map(p => verse(p, k + "|" + p.ref)).join("")}
     <div class="ans"><b>Kurz zusammengefasst</b> <span class="mut">(keine Bibelworte)</span><br><span data-h="${k}|kurz">${esc(q.a)}</span></div>
     ${q.note ? `<p class="note">${esc(q.note)}</p>` : ""}
     <h3>Zum Anschauen</h3>${q.vids.map(video).join("")}
-    <p><label><input type="checkbox" data-read="${k}" ${s.read[k] ? "checked" : ""}> Gelesen und durchdacht</label></p></details>`).join("")}
+    <h3>Für dein Leben</h3>${q.apply.map((a, n) => `<div class="apply"><label for="a${k}_${n}">${esc(a)}</label><textarea id="a${k}_${n}" data-app="${k}_${n}">${esc(s.app[k + "_" + n] || "")}</textarea></div>`).join("")}
+    <div class="tabs end"><button type="button" data-finish="${k}">✓ Gelesen & geschaut – einklappen</button><button type="button" class="ghost notebtn" data-notes="${k}">📝 Notizen zu diesem Abschnitt</button><button type="button" class="ghost unread" data-unread="${k}">Als offen markieren</button></div></details>`).join("")}
   <h2 id="pods">Podcasts zum Thema</h2>
   ${t.pods.map(p => `<div class="card">🎧 <b>${esc(p.t)}</b><div class="mut">${esc(p.show)}${p.lang === "en" ? " · Englisch" : ""}</div>
     ${p.url ? link(p.url, "Folge auf Spotify") : link(p.search, "Folge auf Spotify suchen") + (p.page ? " · " + link(p.page, "Folge direkt anhören") : "")}${p.showUrl ? " · " + link(p.showUrl, "Zur Sendung") : ""}${player(p)}</div>`).join("")}
@@ -577,7 +611,14 @@ function lesson(t) {
     e.target.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === e.target));
   });
   feedback();
-  app.querySelectorAll("[data-read]").forEach(c => c.onchange = () => { s.read[c.dataset.read] = c.checked; save(); });
+  const mark = (k, v) => { s.read[k] = v; save(); app.querySelector(`details[data-k="${k}"]`).classList.toggle("read", v); app.querySelector(".head .bar i").style.width = progress(t) + "%"; };
+  app.querySelectorAll("[data-finish]").forEach(b => b.onclick = () => {
+    const d = b.closest("details"); mark(b.dataset.finish, true); d.open = false;
+    activate(null); d.scrollIntoView({block: "center"});
+  });
+  app.querySelectorAll("[data-unread]").forEach(b => b.onclick = () => mark(b.dataset.unread, false));
+  app.querySelectorAll("[data-notes]").forEach(b => b.onclick = () => { activate(+b.dataset.notes); toggle(true); });
+  app.querySelectorAll("[data-app]").forEach(a => a.oninput = () => { s.app[a.dataset.app] = a.value; save(); });
   app.querySelectorAll("#f input").forEach(r => r.onchange = () => { s.pick[r.name.slice(1)] = +r.value; save(); });
   app.querySelectorAll("[data-open]").forEach(a => a.oninput = () => { s.open[a.dataset.open] = a.value; save(); status(); });
   document.getElementById("self").onchange = e => { s.self = e.target.checked; save(); status(); };
@@ -596,7 +637,7 @@ function kern() {
   app.querySelectorAll("[data-open]").forEach(a => a.oninput = () => { s.open[a.dataset.open] = a.value; save(); });
   document.getElementById("exp").onclick = () => {
     const o = document.getElementById("out"); o.hidden = false;
-    o.value = D.topics.map(t => "== " + t.title + " ==\n" + t.open.map((q, k) => q + "\n" + (st(t.id).open[k] || "–")).join("\n\n")).join("\n\n") + "\n\n== Kernfragen ==\n" + D.core.map((c, k) => c.q + "\n" + (s.open[k] || "–")).join("\n\n");
+    o.value = D.topics.map(t => "== " + t.title + " ==\n" + t.questions.flatMap((q, k) => q.apply.map((a, n) => (st(t.id).app[k + "_" + n] ? a + "\n" + st(t.id).app[k + "_" + n] + "\n\n" : ""))).join("") + t.open.map((q, k) => q + "\n" + (st(t.id).open[k] || "–")).join("\n\n")).join("\n\n") + "\n\n== Kernfragen ==\n" + D.core.map((c, k) => c.q + "\n" + (s.open[k] || "–")).join("\n\n");
     o.select();
   };
 }
@@ -618,7 +659,7 @@ function quellen() {
       for (const [id, f] of Object.entries(data)) {
         if (!ids.includes(id)) continue;
         const m = M[id] || (M[id] = {});
-        for (const [k, e] of Object.entries(f)) if (/^(note|self|score|(read|pick|open)_\d+|chk_\d+_\d+|hl_\w+)$/.test(k) && Array.isArray(e) && newer(e, m[k])) m[k] = e;
+        for (const [k, e] of Object.entries(f)) if (/^(note|self|score|(read|pick|open|qn)_\d+|(chk|app)_\d+_\d+|hl_\w+)$/.test(k) && Array.isArray(e) && newer(e, m[k])) m[k] = e;
         Object.assign(st(id), unflatten(m));
       }
       persist(); schedule(); msg.textContent = "Übernommen.";

@@ -4,6 +4,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from content import TOPICS, CORE
 from check import CHECK
+from apply import APPLY
 
 here = Path(__file__).parent
 if not (here/"schlachter.json").exists():
@@ -86,9 +87,10 @@ def checks(t):
 
 topics = []
 for t in TOPICS:
+    assert len(APPLY[t["id"]]) == len(t["questions"]), t["id"]
     qs = []
-    for q in t["questions"]:
-        qs.append(dict(q=q["q"], a=q["a"], note=q["note"], p=sorted((passage(r) for r in q["refs"]), key=lambda p: not p["j"]), vids=[found[v] for v in q["vids"]]))
+    for k, q in enumerate(t["questions"]):
+        qs.append(dict(q=q["q"], a=q["a"], note=q["note"], p=sorted((passage(r) for r in q["refs"]), key=lambda p: not p["j"]), vids=[found[v] for v in q["vids"]], apply=APPLY[t["id"]][k]))
     quiz = [dict(q=q, o=o, p=passage(r)) for q, o, r in t["quiz"]]
     topics.append(dict(id=t["id"], title=t["title"], questions=qs, pods=[episode(*p) for p in t["pods"]], quiz=quiz, open=t["open"], check=checks(t)))
 core = [dict(q=q, p=passage(r), topic=i) for q, r, i in CORE]
