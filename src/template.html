@@ -103,6 +103,8 @@ label.opt:hover{background:var(--raise)}
 label.ok{border-color:var(--ok);color:var(--ok);font-weight:600}label.no{border-color:var(--no);color:var(--no)}
 textarea{width:100%;min-height:96px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.point{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+button.ja[aria-pressed="true"]{background:var(--ok);color:#000}button.nein[aria-pressed="true"]{background:#ffb020;color:#000}
 mark{background:rgba(255,214,0,.42);color:inherit;border-radius:3px;cursor:pointer}
 mark.g{background:rgba(60,200,100,.35)}mark.b{background:rgba(70,150,255,.38)}
 
@@ -178,12 +180,12 @@ function flatten(s) {
   if (s.note) f.note = s.note;
   if (s.self) f.self = true;
   if (s.score !== null && s.score !== undefined) f.score = s.score;
-  for (const g of ["read", "pick", "open"]) for (const [k, v] of Object.entries(s[g] || {})) if (v !== false && v !== "") f[g + "_" + k] = v;
+  for (const g of ["read", "pick", "open", "chk"]) for (const [k, v] of Object.entries(s[g] || {})) if (v !== false && v !== "") f[g + "_" + k] = v;
   (s.hl || []).forEach(h => f["hl_" + h.id] = h);
   return f;
 }
 function unflatten(f) {
-  const s = {read: {}, pick: {}, open: {}, self: false, score: null, note: "", hl: []};
+  const s = {read: {}, pick: {}, open: {}, chk: {}, self: false, score: null, note: "", hl: []};
   Object.keys(f).sort().forEach(key => {
     const v = f[key][1], cut = key.indexOf("_"); if (v === null) return;
     if (cut < 0) s[key] = v;
@@ -347,7 +349,7 @@ async function connect() {
     if (first) { showSync("☁️ In deinem Claude-Konto gespeichert."); schedule(100); }
   }, () => { coll = null; showSync("⚠️ Keine Verbindung zum Konto. Gespeichert in diesem Browser, lade die Seite neu."); });
 }
-const st = id => S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null});
+const st = id => { const s = S[id] || (S[id] = {read: {}, pick: {}, open: {}, self: false, score: null}); if (!s.chk) s.chk = {}; return s; };
 const app = document.getElementById("app");
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
@@ -533,8 +535,9 @@ function lesson(t) {
   <form id="f">${t.quiz.map((q, k) => { const order = [0, 1, 2].map(x => (x + k + i) % 3); return `<fieldset class="card"><b>${k + 1}. ${esc(q.q)}</b>${order.map(o => `<label class="opt" data-q="${k}" data-o="${o}"><input type="radio" name="q${k}" value="${o}" ${s.pick[k] === o ? "checked" : ""}> ${esc(q.o[o])}</label>`).join("")}<div class="fb"></div></fieldset>`; }).join("")}
   <button type="submit">Auswerten</button> <button type="button" class="ghost" id="reset">Kreuze zurücksetzen</button></form>
   <p id="res" role="status"></p>
-  <h3>Selbst beantworten</h3><p class="mut">Diese Antworten bewertet niemand automatisch. Schreib ehrlich und besprich sie mit deinem Leiter oder Mentor.</p>
-  ${t.open.map((o, k) => `<div class="card"><label for="o${k}"><b>${esc(o)}</b></label><textarea id="o${k}" data-open="${k}">${esc(s.open[k] || "")}</textarea></div>`).join("")}
+  <h3>Selbst beantworten</h3><p class="mut">Schreib zuerst deine eigene Antwort. Dann vergleichst du sie mit der Bibel. Die Seite bewertet deinen Text nicht selbst: Du prüfst ihn an den Versen und hakst ehrlich ab.</p>
+  ${t.open.map((o, k) => `<div class="card"><label for="o${k}"><b>${esc(o)}</b></label><textarea id="o${k}" data-open="${k}">${esc(s.open[k] || "")}</textarea><button type="button" data-cmp="${k}">Mit der Bibel vergleichen</button> <span class="mut" data-msg="${k}" role="status"></span><div data-res="${k}"></div></div>`).join("")}
+  <div class="card" id="feedback" hidden></div>
   <p><label><input type="checkbox" id="self" ${s.self ? "checked" : ""}> Ich habe mich wirklich damit auseinandergesetzt und darüber gebetet.</label></p>
   <div class="card" id="status" role="status"></div>
   <p>${i + 1 < D.topics.length ? `<a href="#${D.topics[i + 1].id}">Nächste Lektion →</a>` : `<a href="#kern">Zu den 5 Kernfragen →</a>`}</p>`;
@@ -546,12 +549,34 @@ function lesson(t) {
       const fs = app.querySelectorAll("fieldset")[k];
       fs.querySelectorAll(".opt").forEach(l => { const o = +l.dataset.o; l.classList.toggle("ok", s.pick[k] === o && o === 0); l.classList.toggle("no", s.pick[k] === o && o !== 0); });
       const hit = s.pick[k] === 0; if (hit) right++;
-      fs.querySelector(".fb").innerHTML = hit ? "<b>Richtig.</b>" + verse(q.p) : "Noch nicht. Lies nach: <b>" + esc(q.p.ref) + "</b>";
+      fs.querySelector(".fb").innerHTML = hit ? "<b>Richtig.</b>" + verse(q.p) : "<b>Noch nicht.</b> So steht es in der Bibel:" + verse(q.p);
     });
     s.score = right; save();
-    document.getElementById("res").textContent = `${right} von ${t.quiz.length} richtig. ` + (right >= Math.ceil(t.quiz.length * .8) ? "Test bestanden." : "Lies die genannten Stellen und versuch es noch einmal.");
+    document.getElementById("res").textContent = `${right} von ${t.quiz.length} richtig. ` + (right >= Math.ceil(t.quiz.length * .8) ? "Test bestanden." : "Lies die Bibelstellen unter den Fragen und versuch es noch einmal.");
     status();
   };
+  const compare = k => {
+    app.querySelector(`[data-res="${k}"]`).innerHTML = `<h3>So sieht es die Bibel</h3>${t.check[k].map((c, n) => `<div class="point"><b>„${esc(c.x)}“</b>${verse(c.p)}
+      <div class="tabs" role="group" aria-label="Kam das in deiner Antwort vor?">${[["ja", "✓ Habe ich bedacht"], ["nein", "Hatte ich vergessen"]].map(([v, l]) => `<button type="button" class="ghost ${v}" data-chk="${k}_${n}" data-v="${v}" aria-pressed="${s.chk[k + "_" + n] === v}">${l}</button>`).join("")}</div></div>`).join("")}`;
+  };
+  const feedback = () => {
+    const all = t.check.flatMap((ps, k) => ps.map((c, n) => ({c, k, v: s.chk[k + "_" + n]}))), seen = all.filter(x => x.v), miss = seen.filter(x => x.v === "nein");
+    const box = document.getElementById("feedback"); box.hidden = !seen.length;
+    box.innerHTML = !seen.length ? "" : `<h3>Deine Korrektur aus der Bibel</h3><p>${seen.length - miss.length} von ${seen.length} geprüften Punkten hattest du bedacht.${seen.length < all.length ? ` <span class="mut">${all.length - seen.length} noch nicht geprüft.</span>` : ""}</p>`
+      + (miss.length ? "<p><b>Schau mal, das hattest du vergessen:</b></p>" + miss.map(x => `<p class="mut">Zur Frage: ${esc(t.open[x.k])}</p><b>„${esc(x.c.x)}“</b>${verse(x.c.p)}`).join("") + `<p class="note">Tipp: Lies diese Stellen noch einmal und ergänze deine Antwort in eigenen Worten.</p>` : "");
+  };
+  t.open.forEach((_, k) => { if (t.check[k].some((c, n) => s.chk[k + "_" + n])) compare(k); });
+  app.querySelectorAll("[data-cmp]").forEach(b => b.onclick = () => {
+    const k = +b.dataset.cmp, msg = app.querySelector(`[data-msg="${k}"]`);
+    if ((s.open[k] || "").trim().length < 40) { msg.textContent = "Schreib zuerst deine eigene Antwort (mind. 40 Zeichen)."; return; }
+    msg.textContent = ""; compare(k);
+  });
+  app.querySelectorAll("[data-res]").forEach(box => box.onclick = e => {
+    const id = e.target.dataset.chk; if (!id) return;
+    s.chk[id] = e.target.dataset.v; save(); feedback();
+    e.target.parentNode.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === e.target));
+  });
+  feedback();
   app.querySelectorAll("[data-read]").forEach(c => c.onchange = () => { s.read[c.dataset.read] = c.checked; save(); });
   app.querySelectorAll("#f input").forEach(r => r.onchange = () => { s.pick[r.name.slice(1)] = +r.value; save(); });
   app.querySelectorAll("[data-open]").forEach(a => a.oninput = () => { s.open[a.dataset.open] = a.value; save(); status(); });
@@ -593,7 +618,7 @@ function quellen() {
       for (const [id, f] of Object.entries(data)) {
         if (!ids.includes(id)) continue;
         const m = M[id] || (M[id] = {});
-        for (const [k, e] of Object.entries(f)) if (/^(note|self|score|(read|pick|open)_\d+|hl_\w+)$/.test(k) && Array.isArray(e) && newer(e, m[k])) m[k] = e;
+        for (const [k, e] of Object.entries(f)) if (/^(note|self|score|(read|pick|open)_\d+|chk_\d+_\d+|hl_\w+)$/.test(k) && Array.isArray(e) && newer(e, m[k])) m[k] = e;
         Object.assign(st(id), unflatten(m));
       }
       persist(); schedule(); msg.textContent = "Übernommen.";

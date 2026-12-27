@@ -3,6 +3,7 @@ import json, re, sys, urllib.request, urllib.parse, html
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from content import TOPICS, CORE
+from check import CHECK
 
 here = Path(__file__).parent
 if not (here/"schlachter.json").exists():
@@ -71,13 +72,25 @@ def episode(key, needle):
     search = "https://open.spotify.com/search/" + urllib.parse.quote(title.split("|")[0].strip() if key != "comer" else needle + " John Mark Comer")
     return dict(t=title, audio=audio, show=show, lang=lang, url=spotify, search=search, showUrl=show_url, page=link if link.startswith("http") else "")
 
+def checks(t):
+    out = []
+    assert len(CHECK[t["id"]]) == len(t["open"]), t["id"]
+    for points in CHECK[t["id"]]:
+        ps = []
+        for ref, phrase in points:
+            p = passage(ref)
+            assert phrase in " ".join(v[1] for v in p["v"]), f"Ausschnitt steht nicht in {ref}: {phrase}"
+            ps.append(dict(x=phrase, p=p))
+        out.append(sorted(ps, key=lambda c: not c["p"]["j"]))
+    return out
+
 topics = []
 for t in TOPICS:
     qs = []
     for q in t["questions"]:
         qs.append(dict(q=q["q"], a=q["a"], note=q["note"], p=sorted((passage(r) for r in q["refs"]), key=lambda p: not p["j"]), vids=[found[v] for v in q["vids"]]))
     quiz = [dict(q=q, o=o, p=passage(r)) for q, o, r in t["quiz"]]
-    topics.append(dict(id=t["id"], title=t["title"], questions=qs, pods=[episode(*p) for p in t["pods"]], quiz=quiz, open=t["open"]))
+    topics.append(dict(id=t["id"], title=t["title"], questions=qs, pods=[episode(*p) for p in t["pods"]], quiz=quiz, open=t["open"], check=checks(t)))
 core = [dict(q=q, p=passage(r), topic=i) for q, r, i in CORE]
 
 data = json.dumps(dict(topics=topics, core=core), ensure_ascii=False).replace("</", "<\\/")
