@@ -62,13 +62,20 @@ iframe.sp{display:block;width:100%;height:152px;border:0;border-radius:12px;marg
 </style>
 </head>
 <body>
-<main id="app"></main>
+<main id="app"><p style="padding:20px">Die Lernplattform wird geladen … Bleibt dieser Satz stehen, schick bitte einen Screenshot davon.</p></main>
 <aside id="side" aria-label="Notizen"></aside>
 <button id="fab" type="button">📝 Notizen</button>
 <div id="tool" role="toolbar" aria-label="Markieren" hidden><span>Markieren:</span>
 <button type="button" data-c="y" style="background:#ffd600" aria-label="Gelb markieren"></button>
 <button type="button" data-c="g" style="background:#3cc864" aria-label="Grün markieren"></button>
 <button type="button" data-c="b" style="background:#4696ff" aria-label="Blau markieren"></button></div>
+<script>
+/* zeigt Ladefehler an, statt eine leere Seite zu lassen; bewusst alte Syntax */
+window.onerror = function (msg, src, line) {
+  var a = document.getElementById("app");
+  if (a && a.textContent.indexOf("wird geladen") > -1) a.textContent = "Fehler beim Laden: " + msg + " (Zeile " + line + ") · " + navigator.userAgent;
+};
+</script>
 <script>
 const D = /*DATA*/null;
 const SB = /*CONFIG*/null;   // Supabase, nur für die eigenständige Website
